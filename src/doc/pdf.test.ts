@@ -2,7 +2,7 @@
 /// <reference lib="esnext" />
 // PDF lines and cleanup rules on made-up pages (never text of a real book)
 import { expect, test } from 'bun:test';
-import { chaptersFromOutline, dropRepeated, looksScanned, skipByTitle, toBlocks } from './pdf-clean';
+import { chaptersFromOutline, dropRepeated, looksScanned, skipByTitle, tableRuns, toBlocks } from './pdf-clean';
 import { bodyHeight, pageLines, toPdfItems, type Line } from './pdf-lines';
 
 const L = (text: string, y: number, page: number, h = 10, x = 50): Line => ({ text, x, y, w: text.length * 5, h, page });
@@ -17,6 +17,27 @@ test('items on one baseline become one line, left to right', () => {
   const lines = pageLines(items, 1);
   expect(lines.map((l) => l.text)).toEqual(['Hello world', 'Next line']);
   expect(bodyHeight(lines)).toBe(10);
+});
+
+test('a line with gaps wider than two font heights keeps its cells; a plain line has none', () => {
+  const item = (str: string, x: number, w: number) => ({ str, transform: [1, 0, 0, 10, x, 500], width: w, height: 10 });
+  const [row] = pageLines(toPdfItems([item('Strike', 50, 30), item('Delta', 150, 25), item('Put', 250, 15), item('price', 268, 25)]), 1);
+  expect(row?.cells).toEqual(['Strike', 'Delta', 'Put price']);
+  expect(row?.text).toBe('Strike Delta Put price');
+  const [plain] = pageLines(toPdfItems([item('Plain', 50, 25), item('words', 78, 25)]), 1);
+  expect(plain?.cells).toBeUndefined();
+});
+
+test('3 or more rows of short cells become one table block; 2 rows or a sentence with one wide gap stay text', () => {
+  const R = (cells: string[], y: number): Line => ({ ...L(cells.join(' '), y, 1), cells });
+  const lines = [L('A paragraph before the table ends here.', 700, 1), R(['Strike', 'Delta'], 680), R(['100', '0.50.'], 668), R(['110', '0.30'], 656), L('Text after it.', 630, 1)];
+  expect(Array.from(tableRuns(lines).entries())).toEqual([[1, 4]]);
+  expect(toBlocks([lines], 10).map((b) => [b.kind, b.text])).toEqual([
+    ['p', 'A paragraph before the table ends here.'], ['table', 'Strike, Delta. 100, 0.50. 110, 0.30.'], ['p', 'Text after it.'],
+  ]);
+  expect(tableRuns([R(['a', 'b'], 700), R(['c', 'd'], 688), L('x', 676, 1)]).size).toBe(0);
+  const long = 'a sentence that is far too long to be a table cell at all, really';
+  expect(tableRuns([R([long, 'x'], 700), R([long, 'y'], 688), R([long, 'z'], 676)]).size).toBe(0);
 });
 
 test('running headers, page numbers and a watermark go; a repeated real heading stays', () => {

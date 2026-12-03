@@ -3,9 +3,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createStore } from '../shared/store';
 import { themeIcon, type ThemeMode } from '../shared/theme';
 import { LANG_FLAGS, lang as uiLang, setLang, t } from '../app/i18n';
-import { forget, loadDoc, loadPos, saveDoc, savePos } from '../app/last';
+import { askToKeep } from '../app/db';
+import { byteSize, currentId, docId, openedMeta, setCurrentId, validPos, type DocMeta } from '../app/library';
 import { createPlayer, type PlayerState } from '../app/player';
-import { chapterOf, Reading, type Pos } from '../app/reading';
+import { blockAtPage, chapterOf, Reading, type Pos } from '../app/reading';
 import { nextRate, readSettings, saveSettings, type Settings } from '../app/settings';
 import { stepStates } from '../app/steps';
 import { pickVoice } from '../app/voices';
@@ -13,7 +14,9 @@ import { extractFile, extractPasted, type Labels } from '../doc';
 import { ExtractError, type Extracted, type ExtractProblem, type Lang } from '../doc/model';
 import { loadVoices, speechSupported, systemSpeech, voices as voicesStore } from '../speech/system';
 import { keepAwake } from '../speech/wake-lock';
+import { ContentsPanel } from './ContentsPanel';
 import { HelpPanel } from './HelpPanel';
+import { Library } from './Library';
 import { OpenCard } from './OpenCard';
 import { PlayerBar } from './PlayerBar';
 import { Reader } from './Reader';
@@ -24,6 +27,7 @@ import { problemText, speechErrorText } from './messages';
 import { TextSize } from './TextSize';
 import { usePanel } from './usePanel';
 import { useStore } from './useStore';
+import { useLibrary } from './useLibrary';
 import { useTheme } from './useTheme';
 
 const storage = (): Storage | undefined => { try { return globalThis.localStorage; } catch { return undefined; } };
@@ -33,6 +37,7 @@ const themeLabel = (m: ThemeMode, dark: boolean): string =>
   m === 'light' ? t('Light theme. Click: dark theme')
     : m === 'dark' ? t('Dark theme. Click: system theme')
       : dark ? t('System theme, now dark. Click: light theme') : t('System theme, now light. Click: light theme');
+const readOptions = (s: Settings, skips: Record<number, boolean>) => ({ equations: s.equations, tables: s.skipTables ? 'skip' as const : 'read' as const, skips });
 const SAMPLE: Record<Lang, string> = { en: 'This is how this voice sounds.', ru: 'Так звучит этот голос.', other: 'This is how this voice sounds.' };
 
 export function App() {
@@ -41,6 +46,8 @@ export function App() {
   const icon = themeIcon(theme.mode, theme.systemDark);
   const help = usePanel('help', () => false);
   const settingsPanel = usePanel('settings', () => false);
+  const contents = usePanel('contents', () => false);
+  const lib = useLibrary();
 
   const [settings, setSettings] = useState<Settings>(() => readSettings(storage()));
   const settingsRef = useRef(settings);
@@ -57,25 +64,40 @@ export function App() {
   }, []);
   const speech = useMemo(() => (speechSupported() ? systemSpeech(voiceFor) : null), [voiceFor]);
 
-  const [doc, setDoc] = useState<Extracted | null>(() => loadDoc(storage()));
-  const [view, setView] = useState<'open' | 'read'>(() => (doc ? 'read' : 'open'));
+  // the open document: its text and its library record (position and chapter switches; a ref, written per sentence)
+  const [doc, setDoc] = useState<Extracted | null>(null);
+  const metaRef = useRef<DocMeta | null>(null);
+  const [skips, setSkips] = useState<Record<number, boolean>>({});
+  const [view, setView] = useState<'home' | 'read'>('home');
+  const moved = useRef(false); // the user picked a view or a text before the library finished loading
+  const go = useCallback((v: 'home' | 'read') => { moved.current = true; setView(v); }, []);
+  const [unsaved, setUnsaved] = useState(false);
   const [extracting, setExtracting] = useState<{ done: number; all: number } | null>(null);
   const [problem, setProblem] = useState<ExtractProblem | null>(null);
   const [testError, setTestError] = useState('');
   const [started, setStarted] = useState(false);
 
-  const reading = useMemo(() => (doc ? new Reading(doc, { equations: settingsRef.current.equations }) : null), [doc]);
-  useEffect(() => { reading?.setOptions({ equations: settings.equations }); }, [reading, settings.equations]);
+  const reading = useMemo(() => (doc ? new Reading(doc, readOptions(settingsRef.current, metaRef.current?.skips ?? {})) : null), [doc]);
+  // options go in during render (not in an effect), so the Contents switches and the progress drawn in this same
+  // render already see a skip switched a moment ago; setOptions is idempotent
+  useMemo(() => { reading?.setOptions(readOptions(settings, skips)); }, [reading, settings, skips]);
 
   const player = useMemo(() => {
     if (!reading || !speech) return null;
-    const start = loadPos(storage(), reading.doc.blocks.length) ?? reading.start() ?? { block: 0, sent: 0 };
+    const start = validPos(metaRef.current?.pos, reading.doc.blocks.length) ?? reading.start() ?? { block: 0, sent: 0 };
     return createPlayer(reading, speech, start, settingsRef.current.rate);
   }, [reading, speech]);
   useEffect(() => () => player?.dispose(), [player]);
   const ps = useStore(player?.state ?? idle);
 
-  useEffect(() => { if (player) savePos(storage(), ps.pos); }, [player, ps.pos]);
+  // the place in the document goes into its library record on every sentence
+  useEffect(() => {
+    const meta = metaRef.current;
+    if (!player || !reading || !meta) return;
+    const next: DocMeta = { ...meta, pos: ps.pos, progress: ps.status === 'ended' ? 1 : reading.progress(ps.pos) };
+    metaRef.current = next;
+    lib.store?.putMeta(next).catch(() => undefined);
+  }, [player, reading, ps.pos, ps.status, lib.store]);
   useEffect(() => { if (ps.status === 'playing') setStarted(true); }, [ps.status]);
   useEffect(() => { keepAwake(settings.keepAwake && ps.status === 'playing'); }, [settings.keepAwake, ps.status]);
   useEffect(() => { player?.setRate(settings.rate); }, [player, settings.rate]);
@@ -93,14 +115,76 @@ export function App() {
     return () => clearInterval(id);
   }, [ps.status]);
 
-  const opened = useCallback((d: Extracted) => {
+  const show = useCallback((d: Extracted, meta: DocMeta) => {
     player?.dispose();
-    if (!saveDoc(storage(), d)) forget(storage());
+    metaRef.current = meta;
+    setSkips(meta.skips);
     setDoc(d);
     setStarted(false);
     setProblem(null);
     setView('read');
+    setCurrentId(storage(), meta.id);
   }, [player]);
+
+  // a new file or text: into the library (the same text again keeps its place), then on screen
+  const opened = useCallback((d: Extracted) => {
+    moved.current = true;
+    const id = docId(d);
+    const first = lib.list.length === 0;
+    const meta = openedMeta(lib.list.find((m) => m.id === id), d, id, byteSize(d), Date.now());
+    show(d, meta);
+    const store = lib.store;
+    if (!store) { setUnsaved(true); return; }
+    void store.put(meta, d).then(() => { setUnsaved(false); if (first) void askToKeep(); return lib.refresh(); }, () => setUnsaved(true));
+  }, [lib, show]);
+
+  const openStored = useCallback(async (m: DocMeta) => {
+    const store = lib.store;
+    if (!store) return;
+    const d = await store.getDoc(m.id).catch(() => null);
+    if (!d) { await store.remove(m.id).catch(() => undefined); void lib.refresh(); return; }
+    const meta = { ...m, openedAt: Date.now() };
+    setUnsaved(false);
+    show(d, meta);
+    store.putMeta(meta).catch(() => undefined);
+  }, [lib, show]);
+
+  const remove = useCallback(async (m: DocMeta) => {
+    await lib.store?.remove(m.id).catch(() => undefined);
+    if (metaRef.current?.id === m.id) {
+      player?.dispose();
+      metaRef.current = null;
+      setDoc(null);
+      setCurrentId(storage(), null);
+      setView('home');
+    }
+    void lib.refresh();
+  }, [lib, player]);
+
+  // first run: the document open last time opens again
+  // (not when the user already went somewhere while the library was loading)
+  const booted = useRef(false);
+  useEffect(() => {
+    if (!lib.ready || booted.current) return;
+    booted.current = true;
+    if (moved.current) return;
+    const id = currentId(storage());
+    const m = lib.list.find((x) => x.id === id);
+    if (m) void openStored(m);
+  }, [lib.ready, lib.list, openStored]);
+  const refreshLibrary = lib.refresh;
+  useEffect(() => { if (view === 'home') void refreshLibrary(); }, [view, refreshLibrary]);
+  // the library starts at the top: the reader's scroll would leave it above the window
+  useEffect(() => { if (view === 'home') globalThis.scrollTo?.(0, 0); }, [view]);
+
+  const setSkip = useCallback((c: number, skip: boolean) => {
+    const meta = metaRef.current;
+    if (!meta) return;
+    const next = { ...meta.skips, [c]: skip };
+    metaRef.current = { ...meta, skips: next };
+    setSkips(next);
+    lib.store?.putMeta(metaRef.current).catch(() => undefined);
+  }, [lib.store]);
 
   const openFile = useCallback(async (f: File) => {
     setProblem(null);
@@ -152,6 +236,17 @@ export function App() {
   };
 
   const voiceError = ps.error || testError;
+  const goPage = (page: number) => {
+    if (!reading || !player) return;
+    const b = blockAtPage(reading.doc.blocks, page);
+    const p = b < 0 ? null : reading.firstFrom(b);
+    if (!p) return;
+    setFollow(true);
+    scrolledAt.current = 0;
+    player.seek(p);
+    contents.hide();
+  };
+
   const steps = stepStates({ hasDoc: !!doc, extracting, failed: !!problem, playing: ps.status === 'playing', started });
   const chapters = reading?.doc.chapters ?? [];
   const reader = reading && view === 'read';
@@ -160,10 +255,14 @@ export function App() {
     <div className={`flex min-h-dvh flex-col ${reader ? 'pb-32 sm:pb-24' : ''}`}>
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-slate-50/95 backdrop-blur dark:border-slate-700 dark:bg-slate-900/95">
         <div className="flex w-full items-center gap-1 px-3 py-2 sm:px-6">
-          <button type="button" className="mr-auto flex items-center gap-2 rounded-lg px-1 text-lg font-bold" onClick={() => setView(doc ? 'read' : 'open')}>
+          <button type="button" className="mr-auto flex items-center gap-2 rounded-lg px-1 text-lg font-bold" onClick={(e) => { e.currentTarget.blur(); go(doc ? 'read' : 'home'); }}>
             <span aria-hidden="true">🎧</span> Listen
           </button>
-          <button type="button" className={`tb ${view === 'open' ? 'on' : ''}`} title={t('Open another file or text')} aria-label={t('Open another file or text')} onClick={() => setView('open')} data-open-button>📂</button>
+          <button type="button" className={`tb ${view === 'home' ? 'on' : ''}`} title={t('Library: your texts, open a file or paste text')} aria-label={t('Library: your texts, open a file or paste text')}
+            onClick={(e) => { e.currentTarget.blur(); go('home'); }} data-open-button>📚</button>
+          {reading && (
+            <button type="button" className={`tb ${contents.open ? 'on' : ''}`} title={t('Contents')} aria-label={t('Contents')} aria-expanded={contents.open} aria-controls="contents-wrap" onClick={contents.toggle}>📑</button>
+          )}
           <button type="button" className={`tb ${help.open ? 'on' : ''}`} title={t('Help')} aria-label={t('Help')} aria-expanded={help.open} aria-controls="help-wrap" onClick={help.toggle}>❓</button>
           <button type="button" className={`tb ${settingsPanel.open ? 'on' : ''}`} title={t('Settings')} aria-label={t('Settings')} aria-expanded={settingsPanel.open} aria-controls="settings-wrap" onClick={settingsPanel.toggle}>⚙️</button>
           <button type="button" className="tb" data-lang-button={language} onClick={() => setLang(language === 'en' ? 'ru' : 'en')}
@@ -176,10 +275,15 @@ export function App() {
         </div>
         {/* the panels slide down inside the sticky header, so they open under the toolbar wherever the page is scrolled */}
         <div className="w-full px-3 sm:px-6">
+          {reading && (
+            <SlidePanel id="contents-wrap" open={contents.open} title={`📑 ${t('Contents')}`} onClose={contents.hide}>
+              <ContentsPanel reading={reading} pos={ps.pos} onSkip={setSkip} onPage={goPage}
+                onGo={(c) => { setViewChapter(c); setView('read'); contents.hide(); }} />
+            </SlidePanel>
+          )}
           <SlidePanel id="help-wrap" open={help.open} title={`❓ ${t('How to use')}`} onClose={help.hide}><HelpPanel /></SlidePanel>
           <SlidePanel id="settings-wrap" open={settingsPanel.open} title={`⚙️ ${t('Settings')}`} onClose={settingsPanel.hide}>
-            <SettingsPanel settings={settings} voices={voiceList} hasDoc={!!doc} onChange={changeSettings} onTest={test}
-              onForget={() => { player?.dispose(); forget(storage()); setDoc(null); setView('open'); }} />
+            <SettingsPanel settings={settings} voices={voiceList} onChange={changeSettings} onTest={test} />
           </SlidePanel>
         </div>
       </header>
@@ -188,17 +292,22 @@ export function App() {
         {!speechSupported() && (
           <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-500/10 dark:text-red-200">{t('This browser cannot read aloud. Try Chrome, Safari, Edge or Firefox.')}</p>
         )}
-        {(doc || extracting || problem) && <Steps steps={steps} />}
+        {((doc && view === 'read') || extracting || problem) && <Steps steps={steps} />}
         {problem && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">{problemText(problem)}</p>}
         {extracting && (
           <p className="text-sm text-slate-600 dark:text-slate-300" role="status">
             {extracting.all ? t('Reading page {n} of {m}', { n: extracting.done, m: extracting.all }) : t('Opening the file')}
           </p>
         )}
+        {unsaved && view === 'read' && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">{t('This text could not be kept in this browser (no space left); it stays open until the page is closed.')}</p>}
         {voiceError && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-500/10 dark:text-red-200">{speechErrorText(voiceError)}</p>}
 
-        {(view === 'open' || !reading) && (
-          <OpenCard onFile={(f) => { void openFile(f); }} onText={openText} busy={!!extracting} backTo={doc && view === 'open' ? doc.title : ''} onBack={() => setView('read')} />
+        {lib.ready && (view === 'home' || !reading) && (
+          <>
+            {doc && <button type="button" className="btn max-w-full self-start overflow-hidden !justify-start" onClick={(e) => { e.currentTarget.blur(); setView('read'); }}><span className="min-w-0 truncate">← {t('Back to {title}', { title: doc.title })}</span></button>}
+            {lib.list.length > 0 && <Library list={lib.list} info={lib.info} lasting={lib.lasting} current={metaRef.current?.id ?? null} onOpen={(m) => { void openStored(m); }} onDelete={(m) => { void remove(m); }} />}
+            <OpenCard onFile={(f) => { void openFile(f); }} onText={openText} busy={!!extracting} compact={lib.list.length > 0} />
+          </>
         )}
 
         {reading && view === 'read' && (
@@ -212,7 +321,7 @@ export function App() {
                 <div className="flex items-center gap-2">
                   <button type="button" className="btn sm" disabled={viewChapter <= 0} onClick={() => setViewChapter(viewChapter - 1)} aria-label={t('Previous chapter')} title={t('Previous chapter')}>‹</button>
                   <select className="inp min-h-9 flex-1 py-1 text-sm" value={viewChapter} aria-label={t('Chapter')} onChange={(e) => setViewChapter(Number(e.target.value))}>
-                    {chapters.map((c, i) => <option key={i} value={i}>{c.level === 2 ? '   ' : ''}{c.title}{c.skip ? ` (${t('skipped')})` : ''}</option>)}
+                    {chapters.map((c, i) => <option key={i} value={i}>{c.level === 2 ? '   ' : ''}{c.title}{reading.chapterSkipped(i) ? ` (${t('skipped')})` : ''}</option>)}
                   </select>
                   <button type="button" className="btn sm" disabled={viewChapter >= chapters.length - 1} onClick={() => setViewChapter(viewChapter + 1)} aria-label={t('Next chapter')} title={t('Next chapter')}>›</button>
                 </div>

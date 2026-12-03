@@ -9,9 +9,8 @@ import { TextSize } from './TextSize';
 import { Toggle } from './Toggle';
 import { VoiceSelect } from './VoiceSelect';
 
-export function SettingsPanel({ settings, voices, onChange, onTest, onForget, hasDoc }: {
-  settings: Settings; voices: Voice[]; hasDoc: boolean;
-  onChange: (p: Partial<Settings>) => void; onTest: (lang: Lang) => void; onForget: () => void;
+export function SettingsPanel({ settings, voices, onChange, onTest }: {
+  settings: Settings; voices: Voice[]; onChange: (p: Partial<Settings>) => void; onTest: (lang: Lang) => void;
 }) {
   return (
     <div className="grid gap-5 text-sm md:grid-cols-2">
@@ -30,12 +29,13 @@ export function SettingsPanel({ settings, voices, onChange, onTest, onForget, ha
       <Field label={t('Equations')} hint={t('Equations in books are pictures; only their numbers are text.')}>
         <Segmented label={t('Equations')} value={settings.equations} options={[{ value: 'say', text: t('Say "Equation 1.9"') }, { value: 'skip', text: t('Skip') }]} onChange={(equations) => onChange({ equations })} />
       </Field>
+      <Field label={t('Tables')} hint={t('Tables are hard to follow by ear; they stay on the page.')}>
+        <Toggle label={t('Skip tables')} checked={settings.skipTables} onChange={(skipTables) => onChange({ skipTables })} />
+      </Field>
       <Field label={t('Screen')} hint={t('Voices of the system stop when a phone locks its screen.')}>
         <Toggle label={t('Keep the screen on while reading')} checked={settings.keepAwake} onChange={(keepAwake) => onChange({ keepAwake })} />
       </Field>
-      <Field label={t('Privacy')} hint={t('Files and text stay in this browser. No account, no ads, no tracking.')}>
-        <button type="button" className="btn sm self-start" disabled={!hasDoc} onClick={onForget}>{t('Forget the open document')}</button>
-      </Field>
+      <Field label={t('Privacy')} hint={t('Files and text stay in this browser. No account, no ads, no tracking. Delete a text in 📚 Library.')}>{null}</Field>
     </div>
   );
 }

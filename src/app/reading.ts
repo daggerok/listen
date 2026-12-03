@@ -7,8 +7,9 @@ import { splitSentences, type Segment } from './sentences';
 import { equationLine, speakable } from './speakable';
 
 export type Pos = { block: number; sent: number };
-export type ReadDoc = { title: string; lang: Lang; blocks: Block[]; chapters: Chapter[] };
-export type ReadOptions = { equations: 'say' | 'skip' };
+export type ReadDoc = { title: string; lang: Lang; blocks: Block[]; chapters: Chapter[]; pages?: number };
+/** tables: 'skip' by default (owner Q7); skips: the listener's own choice per chapter index, over chapter.skip */
+export type ReadOptions = { equations: 'say' | 'skip'; tables?: 'read' | 'skip'; skips?: Record<number, boolean> };
 
 /** Index of the chapter a block belongs to (the last chapter starting at or before it), -1 without chapters */
 export function chapterOf(chapters: Chapter[], block: number): number {
@@ -69,13 +70,31 @@ export class Reading {
   private readable(block: number): boolean {
     const b = this.doc.blocks[block];
     if (!b || (b.kind === 'equation' && this.opts.equations === 'skip')) return false;
+    if (b.kind === 'table' && (this.opts.tables ?? 'skip') === 'skip') return false;
     return this.sentences(block).length > 0;
+  }
+
+  /** A chapter left out of reading through: the listener's switch, else the rule of its title */
+  chapterSkipped(c: number): boolean {
+    const own = this.opts.skips?.[c];
+    return typeof own === 'boolean' ? own : !!this.doc.chapters[c]?.skip;
+  }
+
+  /** How much of a chapter lies before pos, 0..1 by characters */
+  chapterProgress(c: number, pos: Pos): number {
+    const start = this.doc.chapters[c]?.start ?? 0;
+    const end = this.doc.chapters[c + 1]?.start ?? this.doc.blocks.length;
+    const from = this.prefix[start] ?? 0;
+    const all = (this.prefix[end] ?? 0) - from;
+    if (all <= 0 || pos.block < start) return 0;
+    if (pos.block >= end) return 1;
+    return Math.min(1, (this.before(pos) - from) / all);
   }
 
   private skipped(block: number, from: number): boolean {
     const c = chapterOf(this.doc.chapters, block);
     // the chapter the listener is in is read even when it is a skipped one: they chose it
-    return c >= 0 && c !== chapterOf(this.doc.chapters, from) && !!this.doc.chapters[c]?.skip;
+    return c >= 0 && c !== chapterOf(this.doc.chapters, from) && this.chapterSkipped(c);
   }
 
   /** The next sentence to read after pos, past unreadable blocks and skipped chapters; null at the end */
@@ -108,9 +127,14 @@ export class Reading {
 
   /** Where reading starts in a new document: the first chapter that is not skipped */
   start(): Pos | null {
-    const first = this.doc.chapters.find((c) => !c.skip);
+    const first = this.doc.chapters.find((c, i) => !this.chapterSkipped(i));
     return this.firstFrom(first ? first.start : 0);
   }
+}
+
+/** The first block on a page or after it (PDF blocks carry their page); -1 when the page is past the end */
+export function blockAtPage(blocks: Block[], page: number): number {
+  return blocks.findIndex((b) => (b.page ?? 0) >= page);
 }
 
 /** Characters before every block, for progress and time left by characters */

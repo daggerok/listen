@@ -2,8 +2,9 @@
 // PDF text items -> lines (pure, no pdf.js): items on one baseline become one line, left to right. Grouping follows
 // credit-cards-reports src/pdf-text.ts; here a line also keeps its height, left edge and width for the cleanup rules
 export type PdfItem = { str: string; x: number; y: number; w: number; h: number };
-/** y = baseline from the page bottom (PDF units), h = font height */
-export type Line = { text: string; x: number; y: number; w: number; h: number; page: number };
+/** y = baseline from the page bottom (PDF units), h = font height; cells only when the line has gaps wider than two
+ * font heights (a table row): its texts between those gaps */
+export type Line = { text: string; x: number; y: number; w: number; h: number; page: number; cells?: string[] };
 
 type RawItem = { str?: unknown; transform?: number[]; width?: number; height?: number };
 
@@ -34,16 +35,22 @@ export function pageLines(items: PdfItem[], page: number): Line[] {
     let text = '';
     let end = -Infinity;
     let h = 0;
+    const cells: string[] = [''];
     row.forEach((item) => {
       const size = item.h || 8;
       const gap = item.x - end;
-      if (text && gap > size * 0.15 && !text.endsWith(' ') && !item.str.startsWith(' ')) text += ' ';
+      if (text && gap > size * 2 && item.str.trim()) cells.push('');
+      if (text && gap > size * 0.15 && !text.endsWith(' ') && !item.str.startsWith(' ')) { text += ' '; cells[cells.length - 1] += ' '; }
       text += item.str;
+      cells[cells.length - 1] += item.str;
       end = Math.max(end, item.x + item.w);
       h = Math.max(h, item.h);
     });
     const x = row[0]?.x ?? 0;
-    return { text: text.replace(/\s+/g, ' ').trim(), x, y: row[0]?.y ?? 0, w: end - x, h, page };
+    const line: Line = { text: text.replace(/\s+/g, ' ').trim(), x, y: row[0]?.y ?? 0, w: end - x, h, page };
+    const parts = cells.map((c) => c.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    if (parts.length > 1) line.cells = parts;
+    return line;
   });
 }
 
