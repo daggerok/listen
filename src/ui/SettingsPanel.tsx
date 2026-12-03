@@ -5,6 +5,7 @@ import type { Voice } from '../app/voices';
 import type { Lang } from '../doc/model';
 import { Field } from './Field';
 import { Segmented } from './Segmented';
+import { TextSize } from './TextSize';
 import { Toggle } from './Toggle';
 import { VoiceSelect } from './VoiceSelect';
 
@@ -22,6 +23,9 @@ export function SettingsPanel({ settings, voices, onChange, onTest, onForget, ha
       </Field>
       <Field label={t('Speed')}>
         <Segmented label={t('Speed')} value={settings.rate} options={RATES.map((r) => ({ value: r, text: `${r}×` }))} onChange={(rate) => onChange({ rate })} />
+      </Field>
+      <Field label={t('Text size')}>
+        <TextSize value={settings.textSize} onChange={(textSize) => onChange({ textSize })} wide />
       </Field>
       <Field label={t('Equations')} hint={t('Equations in books are pictures; only their numbers are text.')}>
         <Segmented label={t('Equations')} value={settings.equations} options={[{ value: 'say', text: t('Say "Equation 1.9"') }, { value: 'skip', text: t('Skip') }]} onChange={(equations) => onChange({ equations })} />

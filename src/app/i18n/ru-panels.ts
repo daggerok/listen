@@ -19,4 +19,6 @@ export const RU_PANELS: Record<string, string> = {
   Privacy: 'Приватность',
   'Files and text stay in this browser. No account, no ads, no tracking.': 'Файлы и текст остаются в этом браузере. Без аккаунта, рекламы и слежки.',
   'Forget the open document': 'Забыть открытый документ',
+  'Text size': 'Размер текста',
+  'Text size: {n}%': 'Размер текста: {n}%',
 };

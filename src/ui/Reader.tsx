@@ -16,16 +16,16 @@ const Chapter = memo(function Chapter({ reading, from, to }: { reading: Reading;
     ));
     const lang = reading.langOf(b);
     const langAttr = lang === 'other' ? undefined : lang;
-    if (block.kind === 'h') out.push(<h2 key={b} lang={langAttr} className="mb-3 mt-8 font-sans text-xl font-bold first:mt-0 sm:text-2xl">{parts}</h2>);
-    else if (block.kind === 'equation') out.push(<p key={b} className="my-2 text-center font-mono text-sm text-slate-500"><span data-s={`${b}:0`}>({block.text})</span></p>);
-    else if (block.kind === 'caption') out.push(<p key={b} lang={langAttr} className="mb-4 text-sm italic text-slate-600 dark:text-slate-400">{parts}</p>);
+    if (block.kind === 'h') out.push(<h2 key={b} lang={langAttr} className="mb-3 mt-8 font-sans text-[1.2em] font-bold leading-snug first:mt-0">{parts}</h2>);
+    else if (block.kind === 'equation') out.push(<p key={b} className="my-2 text-center font-mono text-[.8em] text-slate-500"><span data-s={`${b}:0`}>({block.text})</span></p>);
+    else if (block.kind === 'caption') out.push(<p key={b} lang={langAttr} className="mb-4 text-[.85em] italic text-slate-600 dark:text-slate-400">{parts}</p>);
     else out.push(<p key={b} lang={langAttr} className="mb-4">{parts}</p>);
   }
   return <>{out}</>;
 });
 
-export function Reader({ reading, chapter, pos, follow, onPick, onUserScroll }: {
-  reading: Reading; chapter: number; pos: Pos; follow: boolean; onPick: (pos: Pos) => void; onUserScroll: () => void;
+export function Reader({ reading, chapter, pos, follow, onPick, onUserScroll, textSize }: {
+  reading: Reading; chapter: number; pos: Pos; follow: boolean; onPick: (pos: Pos) => void; onUserScroll: () => void; textSize: number;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const chapters = reading.doc.chapters;
@@ -46,7 +46,7 @@ export function Reader({ reading, chapter, pos, follow, onPick, onUserScroll }: 
   }, [pos.block, pos.sent, chapter, follow]);
 
   return (
-    <article ref={root} className="reader mx-auto max-w-3xl font-serif text-lg leading-relaxed sm:text-xl"
+    <article ref={root} className="reader mx-auto w-full max-w-3xl font-serif leading-relaxed" style={{ ['--text-scale' as string]: textSize / 100 }}
       onWheel={onUserScroll} onTouchMove={onUserScroll}
       onClick={(e) => {
         const target = (e.target as HTMLElement).closest('[data-s]');

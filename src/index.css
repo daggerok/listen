@@ -50,3 +50,16 @@ html, body { margin: 0; }
 .reader [data-s]:hover{background:rgba(99,102,241,.08)}
 .reader [data-s].cur{background:rgba(250,204,21,.35);box-shadow:0 0 0 2px rgba(250,204,21,.35)}
 .dark .reader [data-s].cur{background:rgba(250,204,21,.22);box-shadow:0 0 0 2px rgba(250,204,21,.22)}
+
+/* the reader's text size: the slider sets --text-scale on the article; headings and captions are in em */
+.reader{font-size:calc(1.125rem * var(--text-scale,1))}
+@media (min-width:640px){.reader{font-size:calc(1.25rem * var(--text-scale,1))}}
+
+/* text size slider "A --o-- A", the same look as youtube and fundamentals, in this app's indigo */
+input[type=range].scale-slider{-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;outline:none;cursor:pointer;background:#cbd5e1}
+input[type=range].scale-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:14px;height:14px;border-radius:50%;cursor:pointer;background:#4f46e5}
+input[type=range].scale-slider::-moz-range-thumb{width:14px;height:14px;border-radius:50%;cursor:pointer;border:none;background:#4f46e5}
+input[type=range].scale-slider:focus-visible{box-shadow:0 0 0 2px #818cf8}
+.dark input[type=range].scale-slider{background:#334155}
+.dark input[type=range].scale-slider::-webkit-slider-thumb{background:#818cf8}
+.dark input[type=range].scale-slider::-moz-range-thumb{background:#818cf8}

@@ -6,11 +6,20 @@ export type Settings = {
   voiceRu: string;
   equations: 'say' | 'skip'; // owner Q7: say "Equation 1.9"
   keepAwake: boolean; // screen stays on while reading with a system voice
+  textSize: number; // percent of the reader's text, TEXT_SIZE.min..max (slider A --o-- A as in youtube and fundamentals)
 };
 
 export const SETTINGS_KEY = 'listen-settings';
 export const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2];
-export const DEFAULT_SETTINGS: Settings = { rate: 1, voiceEn: '', voiceRu: '', equations: 'say', keepAwake: true };
+export const TEXT_SIZE = { min: 70, max: 150, step: 5, normal: 100 };
+export const DEFAULT_SETTINGS: Settings = { rate: 1, voiceEn: '', voiceRu: '', equations: 'say', keepAwake: true, textSize: TEXT_SIZE.normal };
+
+/** A text size from the slider or storage: a whole step inside the range, junk -> normal */
+export function clampTextSize(v: unknown): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return TEXT_SIZE.normal;
+  const stepped = Math.round(v / TEXT_SIZE.step) * TEXT_SIZE.step;
+  return Math.min(TEXT_SIZE.max, Math.max(TEXT_SIZE.min, stepped));
+}
 
 export function clampRate(r: number): number {
   return Number.isFinite(r) ? Math.min(2, Math.max(0.5, Math.round(r * 100) / 100)) : 1;
@@ -25,6 +34,7 @@ export function readSettings(storage: Pick<Storage, 'getItem'> | undefined): Set
       voiceRu: typeof raw.voiceRu === 'string' ? raw.voiceRu : '',
       equations: raw.equations === 'skip' ? 'skip' : 'say',
       keepAwake: raw.keepAwake !== false,
+      textSize: clampTextSize(raw.textSize),
     };
   } catch {
     return { ...DEFAULT_SETTINGS };

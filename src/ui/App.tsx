@@ -21,6 +21,7 @@ import { SettingsPanel } from './SettingsPanel';
 import { SlidePanel } from './SlidePanel';
 import { Steps } from './Steps';
 import { problemText, speechErrorText } from './messages';
+import { TextSize } from './TextSize';
 import { usePanel } from './usePanel';
 import { useStore } from './useStore';
 import { useTheme } from './useTheme';
@@ -204,7 +205,10 @@ export function App() {
         {reading && view === 'read' && (
           <>
             <div className="mx-auto flex w-full max-w-3xl flex-col gap-2">
-              <h1 className="text-lg font-bold leading-tight sm:text-xl" lang={reading.doc.lang === 'other' ? undefined : reading.doc.lang}>{reading.doc.title}</h1>
+              <div className="flex items-start gap-3">
+                <h1 className="flex-1 text-lg font-bold leading-tight sm:text-xl" lang={reading.doc.lang === 'other' ? undefined : reading.doc.lang}>{reading.doc.title}</h1>
+                <TextSize value={settings.textSize} onChange={(textSize) => changeSettings({ textSize })} />
+              </div>
               {chapters.length > 1 && (
                 <div className="flex items-center gap-2">
                   <button type="button" className="btn sm" disabled={viewChapter <= 0} onClick={() => setViewChapter(viewChapter - 1)} aria-label={t('Previous chapter')} title={t('Previous chapter')}>‹</button>
@@ -221,7 +225,7 @@ export function App() {
                 </div>
               )}
             </div>
-            <Reader reading={reading} chapter={viewChapter} pos={ps.pos} follow={follow && viewChapter === playingChapter} onPick={pick}
+            <Reader reading={reading} chapter={viewChapter} pos={ps.pos} follow={follow && viewChapter === playingChapter} onPick={pick} textSize={settings.textSize}
               onUserScroll={() => { scrolledAt.current = Date.now(); setFollow(false); }} />
           </>
         )}
