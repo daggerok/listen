@@ -71,4 +71,6 @@ export const RU_APP: Record<string, string> = {
     'Listen ещё открыт в другой вкладке в старой версии. Закрой ту вкладку или перезагрузи её, и эта страница продолжит сама.',
   'Listen was updated in another tab. Reload this page to keep saving your place.':
     'Listen обновился в другой вкладке. Перезагрузи эту страницу, чтобы место чтения снова сохранялось.',
+  'Your texts are taking long to open. Close the other Listen tabs and windows (⌘⇧A finds them), then reload this page. Nothing is lost.':
+    'Твои тексты долго открываются. Закрой другие вкладки и окна Listen (⌘⇧A их находит), потом перезагрузи эту страницу. Ничего не потеряно.',
 };
