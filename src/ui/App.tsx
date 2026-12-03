@@ -115,6 +115,14 @@ export function App() {
     const store = lib.store;
     return new TranslationJob(original, trReading, pair, texts.texts, workerTranslator, (all) => { store?.putTexts(key, all).catch(() => undefined); });
   }, [trReading, original, pair, texts, lib.store]);
+  // Translate again: the job stops (its last texts are written first), the kept translation is emptied, a new job
+  // starts from the place being read
+  const translateAgain = useCallback(() => {
+    if (!trKey) return;
+    job?.stop();
+    const store = lib.store;
+    void (store ? store.putTexts(trKey, []).catch(() => undefined) : Promise.resolve()).then(() => setTexts({ key: trKey, texts: [] }));
+  }, [job, trKey, lib.store]);
   const jobStore = useStore(job?.state ?? noJob);
   const jobState = job ? jobStore : null;
   const model = useStore(modelProgress);
@@ -463,7 +471,7 @@ export function App() {
                 <Steps steps={steps} />
                 <h1 className="font-serif text-3xl font-semibold leading-tight tracking-tight sm:text-4xl" lang={reading.doc.lang === 'other' ? undefined : reading.doc.lang}>{reading.doc.title}</h1>
                 <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-                  {pair && <TranslateBar pair={pair} translated={translated} asking={asking} downloading={!!model} job={jobState} onChoose={chooseText} />}
+                  {pair && <TranslateBar pair={pair} translated={translated} asking={asking} downloading={!!model} job={jobState} onChoose={chooseText} onAgain={translateAgain} />}
                   <span className="ml-auto flex min-h-13 items-center"><TextSize value={settings.textSize} onChange={(textSize) => changeSettings({ textSize })} /></span>
                 </div>
                 {viewChapter !== playingChapter && (

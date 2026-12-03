@@ -23,7 +23,9 @@ Free, no ads, no limits, no sign-in. Your files stay on your device.
    **🌐 Russian translation** (of a Russian one: **🌐 English translation**).
    The first time it asks to download the translation model (about 112 MB, once). The text is translated on your
    device paragraph by paragraph, ahead of the reading, and read by the voice of that language; **Original** switches
-   back. The translation is kept with the text. It is a machine translation (Opus-MT) and can be wrong
+   back. A paragraph not translated yet shows its original in grey. The translation is kept with the text;
+   **Translate again** under the switch clears it and translates from your place. It is a machine translation
+   (Opus-MT) and can be wrong
 
 Good to know
 - The voices are the ones of your device or browser. On a Mac or an iPhone, more and better voices can be added in
@@ -62,7 +64,9 @@ translation between English and Russian, more file types (EPUB, DOCX, FB2 and ot
    **🌐 Перевод на русский** (у русского текста: **🌐 Перевод на английский**).
    В первый раз Listen попросит скачать модель перевода (около 112 МБ, один раз). Текст переводится прямо на
    устройстве, по абзацам, впереди чтения, и читается голосом этого языка; **Оригинал** возвращает исходный текст.
-   Перевод сохраняется вместе с текстом. Это машинный перевод (Opus-MT), в нём бывают ошибки
+   Абзац, который ещё не переведён, показан на языке оригинала серым. Перевод сохраняется вместе с текстом;
+   **Перевести заново** под переключателем удаляет его и переводит снова с места чтения. Это машинный перевод
+   (Opus-MT), в нём бывают ошибки
 
 Полезно знать
 - Голоса берутся из твоего устройства или браузера. На Mac и iPhone голоса лучше можно добавить в настройках

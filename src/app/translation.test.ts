@@ -7,7 +7,7 @@ import type { Block } from '../doc/model';
 import { shownLang, type Pair } from '../engine/models';
 import { createPlayer } from './player';
 import { Reading } from './reading';
-import { translatedReading, TranslationJob, type Texts, type TranslatePort } from './translation';
+import { cleanTranslation, translatedReading, TranslationJob, type Texts, type TranslatePort } from './translation';
 
 const P = (text: string): Block => ({ kind: 'p', text });
 const blocks: Block[] = [{ kind: 'h', text: 'One' }, P('Hello there. How are you?'), { kind: 'equation', text: '1.1' }, P('Bye now.')];
@@ -118,4 +118,17 @@ test('the language on the page: the text\'s own, the other one while the transla
   expect(shownLang('en-ru', true)).toBe('ru');
   expect(shownLang('ru-en', false)).toBe('ru');
   expect(shownLang('ru-en', true)).toBe('en');
+});
+
+test('cleanTranslation: HTML entities back to characters, quotes tidied, «ёлочки» in Russian', () => {
+  expect(cleanTranslation('Формула &quot; Винер &quot; работает', 'ru')).toBe('Формула «Винер» работает');
+  expect(cleanTranslation('The &quot; Wiener &quot; rule &amp; more', 'en')).toBe('The "Wiener" rule & more');
+  expect(cleanTranslation('Дом &#171;Лес&#187;, кот&#x27;s &unknown; &#0;', 'ru')).toBe("Дом «Лес», кот's &unknown; &#0;");
+  expect(cleanTranslation('Одна &quot; кавычка', 'ru')).toBe('Одна " кавычка');
+  expect(cleanTranslation('Без изменений.', 'ru')).toBe('Без изменений.');
+});
+
+test('a kept translation with entities is shown clean', () => {
+  const r = translatedReading(source().doc, 'en-ru', ['Правило &quot; Винер &quot;.'], opts);
+  expect(r.doc.blocks[0]?.text).toBe('Правило «Винер».');
 });

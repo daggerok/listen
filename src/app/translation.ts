@@ -6,6 +6,7 @@
 // a fake in tests); the texts are kept per document and direction so nothing is translated twice
 import { createStore, type Store } from '../shared/store';
 import type { Block } from '../doc/model';
+import type { Lang } from '../doc/model';
 import type { Pair } from '../engine/models';
 import { targetOf } from '../engine/models';
 import { Reading, type ReadDoc, type ReadOptions } from './reading';
@@ -18,6 +19,22 @@ export type JobState = { done: number; all: number; error: string; running: bool
 /** What gets translated: every block with text except equations (they are read as "Equation 1.9" in any language) */
 export const translatable = (b: Block): boolean => b.kind !== 'equation' && b.text.trim() !== '';
 
+const NAMED: Record<string, string> = { quot: '"', amp: '&', apos: "'", lt: '<', gt: '>', nbsp: ' ', laquo: '«', raquo: '»', hellip: '…' };
+const ENTITY = /&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi;
+
+/** Opus-MT writes some characters as HTML entities (owner 2026-12-03: `&quot; Винер &quot;`): back to characters,
+ * then a quoted part loses the spaces inside its quotes, and in Russian gets «ёлочки». Applied when a translation is
+ * shown, so the texts kept before this are clean too */
+export function cleanTranslation(text: string, lang: Lang): string {
+  let s = text.indexOf('&') < 0 ? text : text.replace(ENTITY, (m, e: string) => {
+    if (e.charAt(0) !== '#') return NAMED[e.toLowerCase()] ?? m;
+    const n = e.charAt(1).toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+    return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : m;
+  });
+  if ((s.split('"').length - 1) % 2 === 0) s = s.replace(/"\s*([^"]*?)\s*"/g, lang === 'ru' ? '«$1»' : '"$1"');
+  return s;
+}
+
 /** Library key of a translation: one per document and direction */
 export const translationKey = (docId: string, pair: Pair): string => `${docId}:${pair}`;
 
@@ -28,7 +45,7 @@ export function translatedReading(doc: ReadDoc, pair: Pair, texts: Texts, opts: 
   doc.blocks.forEach((b, i) => {
     const tr = texts[i];
     if (!translatable(b)) return;
-    if (typeof tr === 'string') reading.fill(i, tr); else pending.push(i);
+    if (typeof tr === 'string') reading.fill(i, cleanTranslation(tr, targetOf(pair))); else pending.push(i);
   });
   reading.pend(pending);
   return reading;
@@ -95,7 +112,7 @@ export class TranslationJob {
       if (run !== this.run || !this.target.isPending(b)) continue;
       const text = out.map((x) => x.trim()).filter(Boolean).join(' ');
       this.texts[b] = text;
-      this.target.fill(b, text);
+      this.target.fill(b, cleanTranslation(text, targetOf(this.pair)));
       if (this.cursor === at) this.cursor = b + 1;
       this.unsaved += 1;
       if (this.unsaved >= this.every) { this.unsaved = 0; this.save(this.texts.slice()); }
