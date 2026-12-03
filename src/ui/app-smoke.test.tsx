@@ -60,6 +60,13 @@ test('paste, read, pick a sentence, switch language, open settings', async () =>
   await act(async () => { third.click(); await wait(); });
   expect(spoken[spoken.length - 1]).toBe('Это русский абзац для проверки голоса.');
 
+  // a paragraph back with its button, a paragraph forward with Shift+Right; the toolbar says the original is read
+  await act(async () => { (document.querySelector('[data-jump="paragraph-back"]') as HTMLButtonElement).click(); await wait(); });
+  expect(spoken[spoken.length - 1]).toBe('First sentence here.');
+  await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true })); await wait(); });
+  expect(spoken[spoken.length - 1]).toBe('Это русский абзац для проверки голоса.');
+  expect(document.querySelector('[data-translate-button]')?.getAttribute('data-translate-button')).toBe('off');
+
   const langButton = document.querySelector('[data-lang-button]') as HTMLButtonElement;
   await act(async () => { langButton.click(); });
   expect(document.documentElement.lang).toBe('ru');

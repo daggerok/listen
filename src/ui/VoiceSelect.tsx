@@ -2,6 +2,7 @@
 import { t } from '../app/i18n';
 import { voicesFor, type Voice } from '../app/voices';
 import type { Lang } from '../doc/model';
+import { PlayIcon } from './icons';
 
 // The voice of one language: Automatic, the voices on this device, and apart the online ones that send the text to
 // their provider (owner Q5: listed with a warning, never picked by themselves)
@@ -23,7 +24,7 @@ export function VoiceSelect({ lang, voices, value, onChange, onTest }: { lang: L
           </optgroup>
         )}
       </select>
-      <button type="button" className="btn sm" onClick={onTest} disabled={none} title={t('Listen to this voice')} aria-label={t('Listen to this voice')}>▶</button>
+      <button type="button" className="btn w-11 shrink-0 !px-0 text-accent" onClick={onTest} disabled={none} title={t('Listen to this voice')} aria-label={t('Listen to this voice')}><PlayIcon size={18} /></button>
     </div>
   );
 }

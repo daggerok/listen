@@ -51,6 +51,9 @@ export function pairFor(lang: Lang): Pair | null {
 }
 
 export const targetOf = (pair: Pair): Lang => (pair === 'en-ru' ? 'ru' : 'en');
+export const sourceOf = (pair: Pair): Lang => (pair === 'en-ru' ? 'en' : 'ru');
+/** The language on the page: the text's own, or the translation's when the translation is read */
+export const shownLang = (pair: Pair, translated: boolean): Lang => (translated ? targetOf(pair) : sourceOf(pair));
 
 /** Bytes a browser downloads once for a direction */
 export function modelBytes(pair: Pair): number {

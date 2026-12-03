@@ -10,13 +10,17 @@ Free, no ads, no limits, no sign-in. Your files stay on your device.
 1. Open https://daggerok.github.io/listen/ on a computer or a phone
 2. Press **Open a file** and pick a PDF or a TXT file, or paste text into the box and press **Read aloud**
 3. Press ▶. The sentence being read is highlighted. Tap any sentence to start from it
-4. ⏮ and ⏭ go one sentence back or forward, the **1×** button changes the speed, the **A ─●─ A** slider next to
-   the title makes the text bigger or smaller
+4. The buttons around ▶ go back or forward: the nearest pair by a sentence, the next by a paragraph, the outer by a
+   chapter (keys: ← and → a sentence, Shift+← and Shift+→ a paragraph, Space plays and pauses). The **1×** button
+   changes the speed, the **A ─●─ A** slider under the title makes the text bigger or smaller
 5. ⚙️ picks the English and the Russian voice. Each paragraph is read by the voice of its language
 6. Close the page whenever you like: the book and your place in it stay in this browser, press ▶ when you come back
-7. 📚 shows your texts: each one keeps its own place, 🗑️ deletes one. 📑 Contents lists the chapters with a switch to
-   read or skip each one, and **Go to page** jumps to a page of a PDF
-8. Under the title of an English text press **🌐 Russian translation** (of a Russian one: **🌐 English translation**).
+7. 📚 shows your texts: the one you are reading on top with **Continue**, each one keeps its own place, 🗑️ deletes
+   one. The chapters are listed next to the text on a computer; on a phone the chapter stays under the top bar with
+   ‹ and › around it. 📑 Contents lists them with a switch to read or skip each one, and **Go to page** jumps to a
+   page of a PDF
+8. Press 🌐 in the top bar (it is always there while you read), or under the title of an English text
+   **🌐 Russian translation** (of a Russian one: **🌐 English translation**).
    The first time it asks to download the translation model (about 112 MB, once). The text is translated on your
    device paragraph by paragraph, ahead of the reading, and read by the voice of that language; **Original** switches
    back. The translation is kept with the text. It is a machine translation (Opus-MT) and can be wrong
@@ -43,13 +47,17 @@ translation between English and Russian, more file types (EPUB, DOCX, FB2 and ot
 1. Открой https://daggerok.github.io/listen/ на компьютере или телефоне
 2. Нажми **Открыть файл** и выбери PDF или TXT либо вставь текст в поле и нажми **Читать вслух**
 3. Нажми ▶. Предложение, которое читается, подсвечено. Нажми на любое предложение, чтобы читать с него
-4. ⏮ и ⏭ переходят на предложение назад или вперёд, кнопка **1×** меняет скорость, ползунок **A ─●─ A** рядом
-   с названием делает текст крупнее или мельче
+4. Кнопки вокруг ▶ переходят назад или вперёд: ближняя пара на предложение, следующая на абзац, крайняя на главу
+   (клавиши: ← и → на предложение, Shift+← и Shift+→ на абзац, пробел запускает и ставит на паузу). Кнопка **1×**
+   меняет скорость, ползунок **A ─●─ A** под названием делает текст крупнее или мельче
 5. В ⚙️ выбираются английский и русский голос. Каждый абзац читается голосом своего языка
 6. Закрывай страницу когда угодно: книга и место, где ты остановился, сохраняются в этом браузере
-7. 📚 показывает твои тексты: у каждого своё место, 🗑️ удаляет текст. 📑 Содержание показывает главы с переключателем
-   «читать или пропускать», а **Перейти на страницу** открывает страницу PDF
-8. Под названием английского текста нажми **🌐 Перевод на русский** (у русского текста: **🌐 Перевод на английский**).
+7. 📚 показывает твои тексты: сверху тот, что читается, с кнопкой **Продолжить**; у каждого своё место, 🗑️ удаляет
+   текст. Главы на компьютере перечислены рядом с текстом, на телефоне глава остаётся под верхней панелью, вокруг
+   неё ‹ и ›. 📑 Содержание показывает главы с переключателем «читать или пропускать», а **Перейти на страницу**
+   открывает страницу PDF
+8. Нажми 🌐 в верхней панели (она всегда на месте, пока читаешь) либо под названием английского текста
+   **🌐 Перевод на русский** (у русского текста: **🌐 Перевод на английский**).
    В первый раз Listen попросит скачать модель перевода (около 112 МБ, один раз). Текст переводится прямо на
    устройстве, по абзацам, впереди чтения, и читается голосом этого языка; **Оригинал** возвращает исходный текст.
    Перевод сохраняется вместе с текстом. Это машинный перевод (Opus-MT), в нём бывают ошибки
