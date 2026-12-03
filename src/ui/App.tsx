@@ -5,6 +5,7 @@ import { themeIcon, type ThemeMode } from '../shared/theme';
 import { LANG_FLAGS, lang as uiLang, setLang, t } from '../app/i18n';
 import { askToKeep } from '../app/db';
 import { byteSize, currentId, docId, openedMeta, setCurrentId, validPos, type DocMeta } from '../app/library';
+import { browserChannel, onePlayer } from '../app/one-player';
 import { createPlayer, type PlayerState } from '../app/player';
 import { blockAtPage, chapterOf, Reading, type Pos } from '../app/reading';
 import { nextRate, readSettings, saveSettings, type Settings } from '../app/settings';
@@ -144,6 +145,10 @@ export function App() {
     lib.store?.putMeta(next).catch(() => undefined);
   }, [player, reading, translated, ps.pos, ps.status, lib.store]);
   useEffect(() => { if (ps.status === 'playing') setStarted(true); }, [ps.status]);
+  // one tab reads at a time: starting here pauses Listen in the other tabs, starting there pauses this one
+  const tabs = useMemo(() => onePlayer(browserChannel(), () => player?.pause()), [player]);
+  useEffect(() => () => tabs.close(), [tabs]);
+  useEffect(() => { if (ps.status === 'playing') tabs.started(); }, [ps.status, tabs]);
   useEffect(() => { keepAwake(settings.keepAwake && ps.status === 'playing'); }, [settings.keepAwake, ps.status]);
   useEffect(() => { player?.setRate(settings.rate); }, [player, settings.rate]);
   useEffect(() => { player?.refresh(); }, [player, settings.voiceEn, settings.voiceRu]);
@@ -280,6 +285,7 @@ export function App() {
     if (!speech) return;
     player?.pause();
     speech.cancel();
+    tabs.started();
     setTestError('');
     speech.speak({ text: SAMPLE[l], lang: l, rate: settings.rate }, () => undefined, (error) => {
       if (error !== 'interrupted' && error !== 'canceled') setTestError(error);
