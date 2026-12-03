@@ -13,7 +13,7 @@ import { blockAtPage, chapterOf, Reading, type Pos } from '../app/reading';
 import { nextRate, readSettings, saveSettings, type Settings } from '../app/settings';
 import { stepStates } from '../app/steps';
 import { emptyStored, translatedReading, translationKey, TranslationJob, type JobState, type StoredTexts } from '../app/translation';
-import { activeWords, clearBlocks, dropFix, dropSay, dropTerm, NO_WORDS, putFix, putSay, putTerm, staleBlocks, withSet } from '../app/words/book-words';
+import { activeWords, clearBlocks, dropFix, dropSay, dropTerm, NO_WORDS, putFix, putSay, putTerm, staleBlocks, turnOnSets, withSet } from '../app/words/book-words';
 import type { BookWords, SayRule, Term } from '../app/words/model';
 import { sayWords } from '../app/words/say-words';
 import { mergeWords, suggestSets } from '../app/words/words-file';
@@ -154,9 +154,15 @@ export function App() {
     if (job && texts) setTexts({ key: texts.key, stored: job.stop() });
     else setTexts(null);
   }, [lib.store, job, texts]);
-  // a ready set offered once to a book dense with its sign words; either answer marks the offer as made
+  // a ready set turns on by itself, once, for a book dense with its sign words (owner 2026-12-03: an options book was
+  // translated "Длинный звонок" with the set off); a note says so and turns it off again
   const offer = useMemo(() => (doc ? suggestSets(doc.blocks, WORD_SETS, pair, words) : []), [doc, pair, words]);
-  const asked = (w: BookWords): BookWords => ({ ...w, asked: (w.asked ?? []).concat(offer.filter((id) => (w.asked ?? []).indexOf(id) < 0)) });
+  const [autoOn, setAutoOn] = useState<string[]>([]);
+  useEffect(() => {
+    if (!translated || !offer.length) return;
+    changeWords(turnOnSets(words, offer));
+    setAutoOn(offer);
+  }, [translated, offer, words, changeWords]);
   const applyWords = useCallback(async () => {
     const store = lib.store;
     if (!doc || !trKey) return;
@@ -236,6 +242,7 @@ export function App() {
     metaRef.current = meta;
     setSkips(meta.skips);
     setWords(meta.words ?? NO_WORDS);
+    setAutoOn([]);
     // the translation opens again only when its model is still in this browser, else it asks before downloading
     setTranslated(false);
     setAsking(false);
@@ -540,7 +547,8 @@ export function App() {
                     <div className="flex min-w-0 flex-col gap-2">
                       <TranslateBar pair={pair} translated={translated} asking={asking} downloading={!!model} job={jobState} onChoose={chooseText} onAgain={translateAgain} />
                       {pair === 'en-ru' && <div><WordsChip count={active.terms.length} stale={stale.length} open={wordsPanel.open} onOpen={wordsPanel.toggle} /></div>}
-                      {translated && offer[0] && <WordsOffer onYes={() => { changeWords(asked(withSet(words, offer[0] ?? '', true))); wordsPanel.show(); }} onNo={() => changeWords(asked(words))} />}
+                      {translated && autoOn.length > 0 && <WordsOffer sets={WORD_SETS.filter((s) => autoOn.indexOf(s.id) >= 0)} onOk={() => setAutoOn([])}
+                        onOff={() => { changeWords(autoOn.reduce((w, id) => withSet(w, id, false), words)); setAutoOn([]); }} />}
                     </div>
                   )}
                   <span className="ml-auto flex min-h-13 items-center"><TextSize value={settings.textSize} onChange={(textSize) => changeSettings({ textSize })} /></span>

@@ -70,6 +70,13 @@ export function withSet(words: BookWords | undefined, id: string, on: boolean): 
   return { ...w, sets: on ? sets.concat(id) : sets };
 }
 
+/** Sets switched on by themselves for a book dense with their words, marked as offered so turning one off keeps it off */
+export function turnOnSets(words: BookWords | undefined, ids: string[]): BookWords {
+  const w = ids.reduce((acc, id) => withSet(acc, id, true), words ?? NO_WORDS);
+  const asked = w.asked ?? [];
+  return { ...w, asked: asked.concat(ids.filter((id) => asked.indexOf(id) < 0)) };
+}
+
 /** Kept paragraphs whose protected terms differ from what the current terms would protect: they are translated again */
 export function staleBlocks(blocks: Block[], stored: StoredTexts, terms: Term[]): number[] {
   const out: number[] = [];
