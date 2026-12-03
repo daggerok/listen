@@ -36,7 +36,7 @@ test('settings: defaults, junk, clamped rate, the speed chip cycle', () => {
   const s = memory();
   expect(readSettings(s)).toEqual(DEFAULT_SETTINGS);
   s.setItem('listen-settings', '{"rate":9,"equations":"skip","keepAwake":false,"voiceEn":3}');
-  expect(readSettings(s)).toEqual({ rate: 2, voiceEn: '', voiceRu: '', equations: 'skip', keepAwake: false, skipTables: true, textSize: 100 });
+  expect(readSettings(s)).toEqual({ rate: 2, voiceEn: '', voiceRu: '', equations: 'skip', keepAwake: false, skipTables: true, textSize: 100, stressMarks: false });
   s.setItem('listen-settings', '{"skipTables":false}');
   expect(readSettings(s).skipTables).toBe(false);
   s.setItem('listen-settings', 'not json');

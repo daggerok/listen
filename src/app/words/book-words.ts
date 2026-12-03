@@ -50,6 +50,19 @@ export function dropFix(words: BookWords | undefined, at: number): BookWords {
   return { ...w, fixes: w.fixes.filter((_, i) => i !== at) };
 }
 
+/** The book's own "Say as" rule added, or changed when `at` is its index */
+export function putSay(words: BookWords | undefined, rule: SayRule, at?: number): BookWords {
+  const w = words ?? NO_WORDS;
+  const say = w.say.slice();
+  if (at !== undefined && at >= 0 && at < say.length) say[at] = rule; else say.push(rule);
+  return { ...w, say };
+}
+
+export function dropSay(words: BookWords | undefined, at: number): BookWords {
+  const w = words ?? NO_WORDS;
+  return { ...w, say: w.say.filter((_, i) => i !== at) };
+}
+
 /** A set switched on or off for the book */
 export function withSet(words: BookWords | undefined, id: string, on: boolean): BookWords {
   const w = words ?? NO_WORDS;

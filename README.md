@@ -29,7 +29,9 @@ Free, no ads, no limits, no sign-in. Your files stay on your device.
    **Finance: options** and options stay опционы, calls stay коллы; **Apply** translates again the paragraphs made
    before. **My words** adds your own term (English, the Russian word, the plural if it is unusual; a capital letter
    marks the stress). **Replace in the translation** fixes a wrong word in every case at once (звонки -> коллы),
-   only in paragraphs whose English has the word you name
+   only in paragraphs whose English has the word you name. **Say as** next to a word changes only how the voice says
+   it (▶ to listen), a rule says a text differently (П/Л as прибыль и убыток); **Send stress marks to the voice**
+   passes the stress you marked (коллЫ) to voices that obey it
 
 Good to know
 - The voices are the ones of your device or browser. On a Mac or an iPhone, more and better voices can be added in
@@ -76,7 +78,9 @@ translation between English and Russian, more file types (EPUB, DOCX, FB2 and ot
    **Финансы: опционы**, и options останутся опционами, calls - коллами; **Применить** переведёт заново абзацы,
    переведённые раньше. **Мои слова** добавляют свой термин (английский, русское слово, множественное число, если
    оно необычное; заглавная буква отмечает ударение). **Замены в переводе** исправляют неверное слово сразу во всех
-   падежах (звонки -> коллы) и только в абзацах, где в английском есть указанное слово
+   падежах (звонки -> коллы) и только в абзацах, где в английском есть указанное слово. **Произносить как** у слова
+   меняет только то, как его говорит голос (▶ послушать), правило говорит текст иначе (П/Л как «прибыль и
+   убыток»); **Передавать голосу знаки ударения** отдаёт отмеченное ударение (коллЫ) голосам, которые его слушаются
 
 Полезно знать
 - Голоса берутся из твоего устройства или браузера. На Mac и iPhone голоса лучше можно добавить в настройках

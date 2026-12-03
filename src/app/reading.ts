@@ -8,8 +8,9 @@ import { equationLine, speakable } from './speakable';
 
 export type Pos = { block: number; sent: number };
 export type ReadDoc = { title: string; lang: Lang; blocks: Block[]; chapters: Chapter[]; pages?: number };
-/** tables: 'skip' by default (owner Q7); skips: the listener's own choice per chapter index, over chapter.skip */
-export type ReadOptions = { equations: 'say' | 'skip'; tables?: 'read' | 'skip'; skips?: Record<number, boolean> };
+/** tables: 'skip' by default (owner Q7); skips: the listener's own choice per chapter index, over chapter.skip; say:
+ * the book's words for the voice (src/app/words/say-words.ts), after the symbols became words */
+export type ReadOptions = { equations: 'say' | 'skip'; tables?: 'read' | 'skip'; skips?: Record<number, boolean>; say?: (sentence: string, lang: Lang) => string };
 
 /** Index of the chapter a block belongs to (the last chapter starting at or before it), -1 without chapters */
 export function chapterOf(chapters: Chapter[], block: number): number {
@@ -110,7 +111,10 @@ export class Reading {
   spoken(pos: Pos): string {
     const b = this.doc.blocks[pos.block];
     const s = this.sentences(pos.block)[pos.sent] ?? '';
-    return b?.kind === 'equation' ? equationLine(s, this.langOf(pos.block)) : speakable(s, this.langOf(pos.block));
+    const lang = this.langOf(pos.block);
+    if (b?.kind === 'equation') return equationLine(s, lang);
+    const line = speakable(s, lang);
+    return this.opts.say ? this.opts.say(line, lang) : line;
   }
 
   private readable(block: number): boolean {
