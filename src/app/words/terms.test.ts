@@ -81,3 +81,9 @@ test('withTerms: protects, restores, and translates a sentence that lost its sta
   expect(seen).toEqual([['Two tractors.', 'A tractor.'], ['A call.']]);
   expect(await withTerms(port, () => terms, STAND_INS).translate('ru-en', ['x'])).toEqual(['Простой перевод.']);
 });
+
+test('previewForms: the forms under a term', async () => {
+  const { previewForms } = await import('./terms');
+  expect(previewForms({ en: 'call', one: 'колл' })).toBe('нет коллов, к коллам, с коллами');
+  expect(previewForms({ en: 'share', one: 'акция' })).toBe('нет акций, к акциям, с акциями');
+});

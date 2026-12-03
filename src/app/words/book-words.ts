@@ -24,6 +24,32 @@ export function activeWords(words: BookWords | undefined, sets: WordSet[], pair:
   return { terms: (pair === 'en-ru' ? w.terms : []).concat(terms), fixes: w.fixes.concat(fixes), say: w.say.concat(say) };
 }
 
+/** The book's own term added, or changed when `was` names the English word it had */
+export function putTerm(words: BookWords | undefined, term: Term, was?: string): BookWords {
+  const w = words ?? NO_WORDS;
+  const key = (was ?? term.en).toLowerCase();
+  const rest = w.terms.filter((t) => t.en.toLowerCase() !== key && t.en.toLowerCase() !== term.en.toLowerCase());
+  return { ...w, terms: rest.concat(term) };
+}
+
+export function dropTerm(words: BookWords | undefined, en: string): BookWords {
+  const w = words ?? NO_WORDS;
+  return { ...w, terms: w.terms.filter((t) => t.en.toLowerCase() !== en.toLowerCase()) };
+}
+
+/** The book's own fix added, or changed when `at` is its index */
+export function putFix(words: BookWords | undefined, fix: Fix, at?: number): BookWords {
+  const w = words ?? NO_WORDS;
+  const fixes = w.fixes.slice();
+  if (at !== undefined && at >= 0 && at < fixes.length) fixes[at] = fix; else fixes.push(fix);
+  return { ...w, fixes };
+}
+
+export function dropFix(words: BookWords | undefined, at: number): BookWords {
+  const w = words ?? NO_WORDS;
+  return { ...w, fixes: w.fixes.filter((_, i) => i !== at) };
+}
+
 /** A set switched on or off for the book */
 export function withSet(words: BookWords | undefined, id: string, on: boolean): BookWords {
   const w = words ?? NO_WORDS;

@@ -13,10 +13,11 @@ import { blockAtPage, chapterOf, Reading, type Pos } from '../app/reading';
 import { nextRate, readSettings, saveSettings, type Settings } from '../app/settings';
 import { stepStates } from '../app/steps';
 import { emptyStored, translatedReading, translationKey, TranslationJob, type JobState, type StoredTexts } from '../app/translation';
-import { activeWords, clearBlocks, NO_WORDS, staleBlocks, withSet } from '../app/words/book-words';
+import { activeWords, clearBlocks, dropFix, dropTerm, NO_WORDS, putFix, putTerm, staleBlocks, withSet } from '../app/words/book-words';
 import type { BookWords } from '../app/words/model';
 import { WORD_SETS } from '../app/words/sets/finance-options';
 import { freeStandIns } from '../app/words/stand-ins';
+import { applyFixes } from '../app/words/fixes';
 import { protectKey, render, withTerms } from '../app/words/terms';
 import { pickVoice } from '../app/voices';
 import { extractFile, extractPasted, type Labels } from '../doc';
@@ -114,7 +115,8 @@ export function App() {
   termsRef.current = active.terms;
   const pool = useMemo(() => (doc ? freeStandIns(doc.blocks.map((b) => b.text).join(' ')) : []), [doc]);
   const translator = useMemo(() => withTerms(workerTranslator, () => termsRef.current, pool), [pool]);
-  const showText = useCallback((x: string) => render(x, active.terms), [active.terms]);
+  // a kept text on its way to the page: the markers become the listener's words, then the fix list (by the English)
+  const showText = useCallback((x: string, b: number) => applyFixes(render(x, active.terms), doc?.blocks[b]?.text ?? '', active.fixes), [active, doc]);
   const trKey = doc && pair && metaRef.current ? translationKey(metaRef.current.id, pair) : '';
   useEffect(() => {
     if (!translated || !trKey || texts?.key === trKey) return undefined;
@@ -139,15 +141,15 @@ export function App() {
     const meta = metaRef.current;
     if (meta) { metaRef.current = { ...meta, words: next }; lib.store?.putMeta(metaRef.current).catch(() => undefined); }
     setWords(next);
-    // the job writes what it has, the kept texts are read again (with this session's paragraphs) under the new words
-    job?.stop();
-    setTexts(null);
-  }, [lib.store, job]);
+    // the job writes what it has and hands over every kept text (this session's paragraphs too), so the page keeps
+    // showing the translation, now with the new words, and a new job starts under them
+    if (job && texts) setTexts({ key: texts.key, stored: job.stop() });
+    else setTexts(null);
+  }, [lib.store, job, texts]);
   const applyWords = useCallback(async () => {
     const store = lib.store;
     if (!doc || !trKey) return;
-    job?.stop();
-    const fresh = (store ? await store.getTexts(trKey).catch(() => null) : null) ?? texts?.stored ?? emptyStored();
+    const fresh = job ? job.stop() : (store ? await store.getTexts(trKey).catch(() => null) : null) ?? texts?.stored ?? emptyStored();
     const next = clearBlocks(fresh, staleBlocks(doc.blocks, fresh, termsRef.current));
     await store?.putTexts(trKey, next).catch(() => undefined);
     setTexts({ key: trKey, stored: next });
@@ -182,7 +184,7 @@ export function App() {
   useEffect(() => {
     if (!job) return undefined;
     job.start(posRef.current.block);
-    return () => job.stop();
+    return () => { job.stop(); };
   }, [job]);
   useEffect(() => {
     if (job && ps.status === 'playing' && !jobState?.running && jobState && jobState.done < jobState.all) job.start(ps.pos.block);
@@ -470,7 +472,9 @@ export function App() {
           {reader && pair && (
             <SlidePanel id="words-wrap" open={wordsPanel.open} title={`📖 ${t('Words')}`} onClose={wordsPanel.hide}>
               <WordsPanel sets={WORD_SETS} words={words} english={pair === 'en-ru'} stale={stale.length}
-                onSet={(id, on) => changeWords(withSet(words, id, on))} onApply={() => { void applyWords(); }} />
+                onSet={(id, on) => changeWords(withSet(words, id, on))} onApply={() => { void applyWords(); }}
+                onTerm={(term, was) => changeWords(putTerm(words, term, was))} onDropTerm={(en) => changeWords(dropTerm(words, en))}
+                onFix={(fix, at) => changeWords(putFix(words, fix, at))} onDropFix={(at) => changeWords(dropFix(words, at))} />
             </SlidePanel>
           )}
           <SlidePanel id="help-wrap" open={help.open} title={`❓ ${t('How to use')}`} onClose={help.hide}><HelpPanel /></SlidePanel>

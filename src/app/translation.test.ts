@@ -99,6 +99,18 @@ test('a failing engine stops the job and pauses the player with a message, the d
   expect(saves).toEqual([['RU:One', null, null, null]]);
 });
 
+test('stop hands back every kept text, the paragraphs of this session too, so new words keep the page translated', async () => {
+  const engine = fakeEngine();
+  const target = translatedReading(source().doc, 'en-ru', [null, 'RU:old'], opts);
+  const job = new TranslationJob(source(), target, 'en-ru', [null, 'RU:old'], engine.port, () => undefined, 10, { keys: [null, 'k1'], keyOf: () => 'k0' });
+  job.start(0);
+  await engine.release();
+  const kept = job.stop();
+  expect(kept.v).toBe(2);
+  expect(kept.texts.slice(0, 2)).toEqual(['RU:One', 'RU:old']);
+  expect(kept.keys.slice(0, 2)).toEqual(['k0', 'k1']);
+});
+
 test('stop ends the run: a late answer changes nothing, start goes on where it left', async () => {
   const engine = fakeEngine();
   const target = translatedReading(source().doc, 'en-ru', [], opts);
