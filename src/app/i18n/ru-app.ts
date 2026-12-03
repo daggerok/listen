@@ -19,10 +19,13 @@ export const RU_APP: Record<string, string> = {
   'How to use': 'Как пользоваться',
   Close: 'Закрыть',
   // open screen
+  'Continue listening': 'Продолжай слушать',
+  'Start listening': 'Начни слушать',
+  Continue: 'Продолжить',
+  Start: 'Начать',
   'Listen to any text': 'Слушай любой текст',
   'Open a PDF or a text file, or paste text. Your browser reads it aloud in English or Russian. Free, no ads, no limits, your files stay on your device.':
     'Открой PDF или текстовый файл либо вставь текст. Браузер прочитает его вслух на английском или русском. Бесплатно, без рекламы и ограничений, файлы остаются на твоём устройстве.',
-  'Back to {title}': 'Вернуться к «{title}»',
   'Open a file': 'Открыть файл',
   'PDF, TXT or MD. On a computer you can also drop a file anywhere on this page.': 'PDF, TXT или MD. На компьютере файл можно просто перетащить на страницу.',
   'Or paste text': 'Или вставь текст',
@@ -55,16 +58,18 @@ export const RU_APP: Record<string, string> = {
   '{m} min left': 'осталось {m} мин',
   'Less than a minute left': 'осталось меньше минуты',
   // help
+  'The buttons around ▶ go back or forward: the nearest pair by a sentence, the next by a paragraph, the outer by a chapter. The 1× button changes the speed.':
+    'Кнопки вокруг ▶ переходят назад или вперёд: ближняя пара на предложение, следующая на абзац, крайняя на главу. Кнопка 1× меняет скорость.',
+  'Keys: Space plays and pauses, ← and → go one sentence back or forward, Shift+← and Shift+→ one paragraph.':
+    'Клавиши: пробел запускает и ставит на паузу, ← и → переходят на предложение назад или вперёд, Shift+← и Shift+→ на абзац.',
+  '📚 Library keeps every text you opened with its place; 📑 Contents shows the parts, switches them off and jumps to a page. On a wide screen the parts are also listed next to the text.':
+    '📚 Библиотека хранит каждый открытый текст вместе с местом, где ты остановился; 📑 Содержание показывает части, выключает их и переходит на страницу. На широком экране части перечислены ещё и рядом с текстом.',
+  '🌐 in the top bar and under the title translates an English text into Russian or back, on this device, and reads the translation.':
+    '🌐 в верхней панели и под названием переводит английский текст на русский или обратно прямо на этом устройстве и читает перевод.',
   'Open a PDF or a text file, or paste text.': 'Открой PDF или текстовый файл либо вставь текст.',
   'Press ▶. The sentence being read is highlighted; tap any sentence to start from it.': 'Нажми ▶. Предложение, которое читается, подсвечено; нажми на любое предложение, чтобы читать с него.',
-  '⏮ and ⏭ go one sentence back or forward, the 1× button changes the speed.': '⏮ и ⏭ переходят на предложение назад или вперёд, кнопка 1× меняет скорость.',
   '⚙️ picks the English and the Russian voice. Each paragraph is read by the voice of its language.': 'В ⚙️ выбираются английский и русский голос. Каждый абзац читается голосом своего языка.',
   'The book and your place in it stay in this browser: come back later and press ▶.': 'Книга и место, где ты остановился, сохраняются в этом браузере: вернись позже и нажми ▶.',
-  'Keys: Space plays and pauses, ← and → go one sentence back or forward.': 'Клавиши: пробел запускает и ставит на паузу, ← и → переходят на предложение назад или вперёд.',
-  '📚 Library keeps every text you opened with its place; 📑 Contents shows the parts, switches them off and jumps to a page.':
-    '📚 Библиотека хранит каждый открытый текст вместе с местом, где ты остановился; 📑 Содержание показывает части, выключает их и переходит на страницу.',
-  '🌐 under the title translates an English text into Russian or back, on this device, and reads the translation.':
-    '🌐 под названием переводит английский текст на русский или обратно прямо на этом устройстве и читает перевод.',
   'Coming next: better voices that play with the phone locked, audio files to download.':
     'Скоро: голоса лучше, которые читают при заблокированном телефоне, аудиофайлы для скачивания.',
   'Listen is still open in another tab with an older version. Close that tab or reload it, and this page goes on by itself.':

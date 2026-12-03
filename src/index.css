@@ -1,68 +1,114 @@
 @import "tailwindcss" source("./");
 @custom-variant dark (&:where(.dark, .dark *));
+/* a focus ring only while the keys walk the page: app/focus.ts trackKeys sets <html data-keys> */
+@custom-variant peer-keys-focus (html[data-keys] .peer:focus-visible ~ &);
 
-/* system fonts only: no font request leaves the page (plan section 7, privacy) */
+/* system fonts only: no font request leaves the page (plan section 7, privacy).
+   The colours are tokens: paper (the page), card, sunk (wells and tracks), line, ink, dim (second text) and the
+   accent with its soft tint. `bg-card`, `text-dim` and the rest follow the theme by themselves, no `dark:` pairs */
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-serif: ui-serif, Georgia, "Times New Roman", serif;
+  --font-serif: ui-serif, "New York", "Iowan Old Style", Charter, Georgia, "Times New Roman", serif;
+  --color-paper: #f6f5f1;
+  --color-card: #ffffff;
+  --color-sunk: #ebe9e3;
+  --color-line: #e2dfd7;
+  --color-ink: #1c1b22;
+  --color-dim: #68656f;
+  --color-accent: #5145e5;
+  --color-accent-hi: #6558f5;
+  --color-accent-soft: #ecebfd;
+  --color-on-accent: #ffffff;
+  --color-good: #15803d;
+  --color-bad: #dc2626;
+  --color-warn-soft: #fdf3d7;
+  --color-warn-ink: #7a4a05;
+  --color-bad-soft: #fdeaea;
+  --color-bad-ink: #991b1b;
+  --shadow-card: 0 1px 2px rgba(28, 27, 34, .04), 0 8px 24px -12px rgba(28, 27, 34, .12);
+  --shadow-float: 0 2px 6px rgba(28, 27, 34, .06), 0 18px 40px -12px rgba(28, 27, 34, .28);
+  --shadow-play: 0 6px 18px -4px rgba(81, 69, 229, .55);
+}
+.dark {
+  --color-paper: #111114;
+  --color-card: #1b1b20;
+  --color-sunk: #26262d;
+  --color-line: #2f2f38;
+  --color-ink: #ecebf2;
+  --color-dim: #9d9aa8;
+  --color-accent: #7c74f7;
+  --color-accent-hi: #938cfa;
+  --color-accent-soft: #25234a;
+  --color-on-accent: #ffffff;
+  --color-good: #22a155;
+  --color-bad: #ef4444;
+  --color-warn-soft: #33290f;
+  --color-warn-ink: #f6d58a;
+  --color-bad-soft: #3a1717;
+  --color-bad-ink: #fbb4b4;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px -12px rgba(0, 0, 0, .5);
+  --shadow-float: 0 2px 6px rgba(0, 0, 0, .4), 0 18px 40px -12px rgba(0, 0, 0, .7);
+  --shadow-play: 0 6px 18px -4px rgba(124, 116, 247, .5);
 }
 
 @layer base {
   button:not(:disabled), [role="button"]:not(:disabled), label[for] { cursor: pointer; }
+  html { -webkit-text-size-adjust: 100%; }
+  ::selection { background: color-mix(in srgb, var(--color-accent) 28%, transparent); }
 }
 
 html, body { margin: 0; }
 
-/* toolbar icon buttons and slide-down panels: twitter, mykplan-adp (patterns slide-down-panels, theme-toggle) */
-.tb{width:2.25rem;height:2.25rem;border-radius:.5rem;border:0;background:transparent;display:inline-flex;align-items:center;justify-content:center;font-size:1rem;color:#64748b;transition:background-color .15s,color .15s,transform .1s;flex:none}
-.tb:hover{background:#f1f5f9;color:#334155}
-.tb:active{transform:scale(.95)}
+/* no leftover focus after a click: the ring is drawn only under html[data-keys] (Tab), in the accent colour */
+html:not([data-keys]) :focus-visible{outline:none}
+html[data-keys] :focus-visible{outline:2px solid var(--color-accent);outline-offset:2px}
+
+/* toolbar icon buttons and slide-down panels (patterns slide-down-panels, theme-toggle): 44 px targets that may
+   shrink a little on the narrowest phones instead of pushing the page sideways */
+.tb{position:relative;flex:0 1 2.75rem;min-width:2.25rem;width:2.75rem;height:2.75rem;border-radius:.875rem;border:0;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.4rem;font-size:1.125rem;line-height:1;color:var(--color-dim);transition:background-color .15s,color .15s,transform .1s}
+.tb:hover{background:var(--color-sunk);color:var(--color-ink)}
+.tb:active{transform:scale(.94)}
 .tb:disabled{opacity:.4;cursor:not-allowed;transform:none}
-.tb.on{background:#e2e8f0;color:#334155}
-.tb:focus{outline:none}
-.tb:focus-visible{color:#4f46e5}
-.dark .tb{color:#94a3b8}
-.dark .tb:hover{background:#334155;color:#e2e8f0}
-.dark .tb.on{background:#475569;color:#e2e8f0}
-.dark .tb.sun{color:#facc15}.dark .tb.sun:hover{color:#fde047;background:#1e293b}
+.tb.on{background:var(--color-accent-soft);color:var(--color-accent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--color-accent) 30%,transparent)}
+.dark .tb.sun{color:#facc15}.dark .tb.sun:hover{color:#fde047}
+/* the small mark at a toolbar button's corner: A of the system theme, the language of the text being read */
+.tb-badge{position:absolute;right:.2rem;top:.2rem;min-width:1rem;padding:0 .2rem;border-radius:.4rem;font-size:.5625rem;font-weight:700;line-height:1rem;letter-spacing:.02em;text-align:center;background:var(--color-sunk);color:var(--color-dim)}
+.tb.on .tb-badge{background:var(--color-accent);color:var(--color-on-accent)}
 .slide-wrap{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s cubic-bezier(.4,0,.2,1),opacity .25s ease-out;opacity:0;overflow:hidden}
 .slide-wrap.open{grid-template-rows:1fr;opacity:1}
 .slide-inner{overflow:hidden;min-height:0;position:relative}
 @media (prefers-reduced-motion:reduce){.slide-wrap{transition:none}}
-.panel-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.75rem 1rem;border-bottom:1px solid #e2e8f0;background:linear-gradient(to right,#f8fafc,rgba(241,245,249,.5))}
-.dark .panel-head{border-color:rgba(71,85,105,.5);background:linear-gradient(to right,rgba(15,23,42,.3),rgba(15,23,42,.1))}
+.panel-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.375rem .5rem .375rem 1.25rem;border-bottom:1px solid var(--color-line);background:var(--color-card)}
 
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:2.75rem;padding:.5rem 1rem;border-radius:.625rem;border:1px solid #e2e8f0;background:#fff;color:#334155;font-size:.9375rem;font-weight:500;white-space:nowrap;transition:background-color .15s,border-color .15s}
-.btn:hover{background:#f8fafc;border-color:#cbd5e1}
-.btn:disabled{opacity:.5;cursor:not-allowed}
-.btn.primary{background:#4f46e5;border-color:#4f46e5;color:#fff}
-.btn.primary:hover{background:#6366f1}
-.btn.sm{min-height:2rem;padding:.25rem .75rem;font-size:.8125rem}
-.dark .btn{background:#1e293b;border-color:#475569;color:#e2e8f0}
-.dark .btn:hover{background:#334155}
-.dark .btn.primary{background:#6366f1;border-color:#6366f1;color:#fff}
-.btn.danger{background:#dc2626;border-color:#dc2626;color:#fff}
-.btn.danger:hover{background:#ef4444}
-.dark .btn.danger{background:#dc2626;border-color:#dc2626;color:#fff}
-.inp{display:block;width:100%;min-height:2.75rem;padding:.5rem .75rem;border-radius:.625rem;border:1px solid #cbd5e1;background:#fff;color:inherit;font-size:1rem}
-.inp:focus{outline:none;border-color:#6366f1}
-.dark .inp{background:#0f172a;border-color:#334155}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.75rem;padding:.5rem 1.125rem;border-radius:.875rem;border:1px solid var(--color-line);background:var(--color-card);color:var(--color-ink);font-size:.9375rem;font-weight:600;white-space:nowrap;transition:background-color .15s,border-color .15s,transform .1s,box-shadow .15s}
+.btn:hover{background:var(--color-sunk)}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn.primary{background:var(--color-accent);border-color:var(--color-accent);color:var(--color-on-accent);box-shadow:var(--shadow-play)}
+.btn.primary:hover{background:var(--color-accent-hi);border-color:var(--color-accent-hi)}
+.btn.primary:disabled{box-shadow:none}
+.btn.danger{background:var(--color-bad);border-color:var(--color-bad);color:#fff}
+.btn.danger:hover{filter:brightness(1.08)}
+.btn.sm{padding:.375rem .875rem;font-size:.875rem}
+.btn.lg{min-height:3.25rem;padding:.75rem 1.5rem;font-size:1.0625rem;border-radius:1rem}
+.inp{display:block;width:100%;min-height:2.75rem;padding:.625rem .875rem;border-radius:.875rem;border:1px solid var(--color-line);background:var(--color-card);color:inherit;font-size:1rem;transition:border-color .15s,box-shadow .15s}
+.inp:focus{outline:none;border-color:var(--color-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--color-accent) 18%,transparent)}
+.inp::placeholder{color:var(--color-dim);opacity:.8}
+select.inp{-webkit-appearance:none;appearance:none;padding-right:2.25rem;text-overflow:ellipsis;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 8 4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .625rem center;background-size:1.125rem}
 
 /* the sentence being read; the reader moves this class itself, no re-render per sentence */
-.reader [data-s]{border-radius:.25rem;transition:background-color .2s;cursor:pointer}
-.reader [data-s]:hover{background:rgba(99,102,241,.08)}
-.reader [data-s].cur{background:rgba(250,204,21,.35);box-shadow:0 0 0 2px rgba(250,204,21,.35)}
-.dark .reader [data-s].cur{background:rgba(250,204,21,.22);box-shadow:0 0 0 2px rgba(250,204,21,.22)}
+.reader [data-s]{border-radius:.3em;transition:background-color .2s,box-shadow .2s;cursor:pointer;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+@media (hover:hover){.reader [data-s]:hover{background:color-mix(in srgb,var(--color-accent) 10%,transparent)}}
+.reader [data-s].cur{background:rgba(250,204,21,.38);box-shadow:0 0 0 .18em rgba(250,204,21,.38)}
+.dark .reader [data-s].cur{background:rgba(250,204,21,.2);box-shadow:0 0 0 .18em rgba(250,204,21,.2);color:#fff}
 
 /* the reader's text size: the slider sets --text-scale on the article; headings and captions are in em */
-.reader{font-size:calc(1.125rem * var(--text-scale,1))}
+.reader{font-size:calc(1.125rem * var(--text-scale,1));line-height:1.75;text-wrap:pretty}
 @media (min-width:640px){.reader{font-size:calc(1.25rem * var(--text-scale,1))}}
 
-/* text size slider "A --o-- A", the same look as youtube and fundamentals, in this app's indigo */
-input[type=range].scale-slider{-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;outline:none;cursor:pointer;background:#cbd5e1}
-input[type=range].scale-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:14px;height:14px;border-radius:50%;cursor:pointer;background:#4f46e5}
-input[type=range].scale-slider::-moz-range-thumb{width:14px;height:14px;border-radius:50%;cursor:pointer;border:none;background:#4f46e5}
-input[type=range].scale-slider:focus-visible{box-shadow:0 0 0 2px #818cf8}
-.dark input[type=range].scale-slider{background:#334155}
-.dark input[type=range].scale-slider::-webkit-slider-thumb{background:#818cf8}
-.dark input[type=range].scale-slider::-moz-range-thumb{background:#818cf8}
+/* text size slider "A --o-- A", the same control as youtube and fundamentals: a 44 px tall target, a 4 px track */
+input[type=range].scale-slider{-webkit-appearance:none;appearance:none;height:2.75rem;margin:0;background:transparent;outline:none;cursor:pointer}
+input[type=range].scale-slider::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--color-line)}
+input[type=range].scale-slider::-moz-range-track{height:4px;border-radius:2px;background:var(--color-line)}
+input[type=range].scale-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;margin-top:-8px;border-radius:50%;cursor:pointer;background:var(--color-accent);border:3px solid var(--color-card);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+input[type=range].scale-slider::-moz-range-thumb{width:14px;height:14px;border-radius:50%;cursor:pointer;background:var(--color-accent);border:3px solid var(--color-card);box-shadow:0 1px 4px rgba(0,0,0,.3)}

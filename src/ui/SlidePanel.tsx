@@ -9,14 +9,14 @@ export function SlidePanel({ id, open, title, onClose, children }: { id: string;
   return (
     <div id={id} className={`slide-wrap shrink-0 ${open ? 'open' : ''}`} inert={!open}>
       <div className="slide-inner">
-        <div className="pb-3">
-          <section aria-label={title} className="max-h-[70dvh] overflow-auto overscroll-contain rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800"
+        <div className="px-1 pb-6 pt-1">
+          <section aria-label={title} className="max-h-[58dvh] overflow-auto sm:max-h-[70dvh] overscroll-contain rounded-3xl border border-line bg-card shadow-float"
             onKeyDown={(e) => { if (e.key === 'Escape' && !e.defaultPrevented) close(); }}>
             <div className="panel-head">
-              <h2 className="text-sm font-semibold">{title}</h2>
+              <h2 className="text-base font-bold">{title}</h2>
               <button type="button" className="tb" title={t('Close')} aria-label={t('Close')} onClick={close}>✕</button>
             </div>
-            <div className="p-4">{children}</div>
+            <div className="p-4 sm:p-5">{children}</div>
           </section>
         </div>
       </div>

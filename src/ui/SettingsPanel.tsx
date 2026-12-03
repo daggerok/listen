@@ -13,7 +13,7 @@ export function SettingsPanel({ settings, voices, onChange, onTest }: {
   settings: Settings; voices: Voice[]; onChange: (p: Partial<Settings>) => void; onTest: (lang: Lang) => void;
 }) {
   return (
-    <div className="grid gap-5 text-sm md:grid-cols-2">
+    <div className="grid gap-x-8 gap-y-6 text-sm md:grid-cols-2">
       <Field label={t('English voice')}>
         <VoiceSelect lang="en" voices={voices} value={settings.voiceEn} onChange={(v) => onChange({ voiceEn: v })} onTest={() => onTest('en')} />
       </Field>

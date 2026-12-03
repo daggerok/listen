@@ -7,13 +7,13 @@ import { clampTextSize, TEXT_SIZE } from '../app/settings';
 export function TextSize({ value, onChange, wide }: { value: number; onChange: (v: number) => void; wide?: boolean }) {
   const label = t('Text size: {n}%', { n: value });
   return (
-    <span className="inline-flex shrink-0 items-center gap-2 text-slate-500 dark:text-slate-400" title={label}>
-      <span aria-hidden="true" className="font-sans text-[11px]">A</span>
-      <input type="range" className={`scale-slider ${wide ? 'w-full' : 'w-20'}`} aria-label={label}
+    <span className="inline-flex shrink-0 items-center gap-2.5 text-dim" title={label}>
+      <span aria-hidden="true" className="font-serif text-xs font-semibold">A</span>
+      <input type="range" className={`scale-slider ${wide ? 'w-full' : 'w-28'}`} aria-label={label}
         min={TEXT_SIZE.min} max={TEXT_SIZE.max} step={TEXT_SIZE.step} value={value}
         onChange={(e) => onChange(clampTextSize(Number(e.target.value)))}
         onPointerUp={(e) => e.currentTarget.blur()} />
-      <span aria-hidden="true" className="font-sans text-base font-bold">A</span>
+      <span aria-hidden="true" className="font-serif text-xl font-semibold leading-none">A</span>
     </span>
   );
 }

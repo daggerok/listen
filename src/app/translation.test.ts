@@ -4,7 +4,7 @@
 import { expect, test } from 'bun:test';
 import { fakeSpeech } from '../speech/fake-speech';
 import type { Block } from '../doc/model';
-import type { Pair } from '../engine/models';
+import { shownLang, type Pair } from '../engine/models';
 import { createPlayer } from './player';
 import { Reading } from './reading';
 import { translatedReading, TranslationJob, type Texts, type TranslatePort } from './translation';
@@ -111,4 +111,11 @@ test('stop ends the run: a late answer changes nothing, start goes on where it l
   job.start(0);
   await engine.release();
   expect(target.isPending(0)).toBe(false);
+});
+
+test('the language on the page: the text\'s own, the other one while the translation is read', () => {
+  expect(shownLang('en-ru', false)).toBe('en');
+  expect(shownLang('en-ru', true)).toBe('ru');
+  expect(shownLang('ru-en', false)).toBe('ru');
+  expect(shownLang('ru-en', true)).toBe('en');
 });
