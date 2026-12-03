@@ -16,7 +16,12 @@ export const TRANSLATIONS = 'listen-translations';
 const done = <T>(r: IDBRequest<T>): Promise<T> => new Promise((ok, fail) => { r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); });
 const committed = (tx: IDBTransaction): Promise<void> => new Promise((ok, fail) => { tx.oncomplete = () => ok(); tx.onerror = () => fail(tx.error); tx.onabort = () => fail(tx.error); });
 
-export async function idbStore(): Promise<LibraryStore | null> {
+/** Signals of other tabs: blocked = an older Listen in another tab keeps the database at its old version, so this
+ * one waits (it goes on by itself once that tab is closed or reloaded); replaced = a newer Listen in another tab
+ * upgrades the database, so this tab lets go of it and can no longer save */
+export type DbEvents = { blocked?: () => void; replaced?: () => void };
+
+export async function idbStore(events: DbEvents = {}): Promise<LibraryStore | null> {
   if (typeof globalThis.indexedDB === 'undefined') return null;
   let db: IDBDatabase;
   try {
@@ -27,7 +32,9 @@ export async function idbStore(): Promise<LibraryStore | null> {
       if (!d.objectStoreNames.contains(DOCS)) d.createObjectStore(DOCS);
       if (!d.objectStoreNames.contains(TRANSLATIONS)) d.createObjectStore(TRANSLATIONS);
     };
+    req.onblocked = () => events.blocked?.();
     db = await done(req);
+    db.onversionchange = () => { db.close(); events.replaced?.(); };
   } catch {
     return null;
   }

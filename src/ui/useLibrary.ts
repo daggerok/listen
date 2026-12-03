@@ -15,6 +15,8 @@ export function useLibrary() {
   const [info, setInfo] = useState<StorageInfo | null>(null);
   const [lasting, setLasting] = useState(true);
   const [ready, setReady] = useState(false);
+  const [blocked, setBlocked] = useState(false);
+  const [replaced, setReplaced] = useState(false);
 
   const refresh = useCallback(async () => {
     const s = storeRef.current;
@@ -26,7 +28,8 @@ export function useLibrary() {
   useEffect(() => {
     let live = true;
     void (async () => {
-      const idb = await idbStore();
+      const idb = await idbStore({ blocked: () => { if (live) setBlocked(true); }, replaced: () => { if (live) setReplaced(true); } });
+      if (live) setBlocked(false);
       const s = idb ?? memoryStore();
       const legacy = readLegacy(storage());
       if (legacy) {
@@ -48,5 +51,5 @@ export function useLibrary() {
     return () => { live = false; };
   }, [refresh]);
 
-  return { store, list, info, lasting, ready, refresh };
+  return { store, list, info, lasting, ready, refresh, blocked, replaced };
 }

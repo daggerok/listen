@@ -67,4 +67,8 @@ export const RU_APP: Record<string, string> = {
     '🌐 под названием переводит английский текст на русский или обратно прямо на этом устройстве и читает перевод.',
   'Coming next: better voices that play with the phone locked, audio files to download.':
     'Скоро: голоса лучше, которые читают при заблокированном телефоне, аудиофайлы для скачивания.',
+  'Listen is still open in another tab with an older version. Close that tab or reload it, and this page goes on by itself.':
+    'Listen ещё открыт в другой вкладке в старой версии. Закрой ту вкладку или перезагрузи её, и эта страница продолжит сама.',
+  'Listen was updated in another tab. Reload this page to keep saving your place.':
+    'Listen обновился в другой вкладке. Перезагрузи эту страницу, чтобы место чтения снова сохранялось.',
 };
