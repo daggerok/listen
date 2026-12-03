@@ -1,0 +1,14 @@
+.idea/
+.parcel-cache/
+dist/
+node_modules/
+.DS_Store
+
+# books, their text and generated audio are never committed (copyright, size): local dumps go to books/
+books/
+*.pdf
+*.PDF
+*.epub
+*.fb2
+*.docx
+*.mp3
