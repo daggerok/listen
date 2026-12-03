@@ -2,7 +2,10 @@
 /// <reference lib="esnext" />
 import { expect, test } from 'bun:test';
 import type { Block } from '../../doc/model';
-import { activeWords, clearBlocks, NO_WORDS, staleBlocks, withSet } from './book-words';
+import { activeWords, clearBlocks, NO_WORDS, staleBlocks, turnOnSets, withSet } from './book-words';
+import { applyFixes } from './fixes';
+import { sayWords } from './say-words';
+import { speakable } from '../speakable';
 import { FINANCE_OPTIONS, WORD_SETS } from './sets/finance-options';
 
 test('activeWords: sets of this direction when on, the own entry wins', () => {
@@ -46,4 +49,20 @@ test('putSay, dropSay: the book\'s own "Say as" rules', async () => {
   expect(putSay(a, { text: 'P&L', say: 'прибыль и убыток' }, 0).say).toEqual([{ text: 'P&L', say: 'прибыль и убыток' }]);
   expect(putSay(a, { text: 'ETF', say: 'и-ти-эф' }).say.length).toBe(2);
   expect(dropSay(a, 0).say).toEqual([]);
+});
+
+test('turnOnSets: the set is on and counted as offered, so turning it off keeps it off', () => {
+  const on = turnOnSets(NO_WORDS, ['finance-options']);
+  expect(on.sets).toEqual(['finance-options']);
+  expect(on.asked).toEqual(['finance-options']);
+  expect(turnOnSets(on, ['finance-options'])).toEqual(on);
+  expect(withSet(on, 'finance-options', false).asked).toEqual(['finance-options']);
+});
+
+test('the owner\'s P/L lines with the finance set on: коллы on the page, profit and loss and a minus in the voice', () => {
+  const w = activeWords(turnOnSets(NO_WORDS, ['finance-options']), WORD_SETS, 'en-ru');
+  const shown = applyFixes('Короткий вызов P/L: –400 долл. США.', 'Short call P/L: –$400.', w.fixes);
+  expect(shown).toBe('Короткий колл P/L: –400 долл. США.');
+  expect(applyFixes('Длинный звонок P/L:', 'Long call P/L:', w.fixes)).toBe('Длинный колл P/L:');
+  expect(sayWords(speakable(shown, 'ru'), w.terms, w.say, false)).toBe('Короткий колл прибыль и убыток: минус 400 долларов.');
 });

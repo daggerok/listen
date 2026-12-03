@@ -49,3 +49,11 @@ test('splitSentences: "долл. США" stays in one sentence, a real end after
   expect(splitSentences('Он заплатил 5 долл. Потом ушел.', 'ru')).toEqual(['Он заплатил 5 долл.', 'Потом ушел.']);
   expect(splitSentences('Купил 3 шт. Товара было мало.', 'ru').length).toBe(1);
 });
+
+test('speakable: a dash before an amount is a minus, a range and a pause are not', () => {
+  expect(speakable('Короткий колл P/L: –400 долл. США.', 'ru')).toBe('Короткий колл P/L: минус 400 долларов.');
+  expect(speakable('Short call P/L: –$400.', 'en')).toBe('Short call P/L: minus $400.');
+  expect(speakable('Итог (-5) и = -3', 'ru')).toBe('Итог (минус 5) и = минус 3');
+  expect(speakable('Страницы 10–20 и 30 - 40', 'ru')).toBe('Страницы 10 до 20 и 30 - 40');
+  expect(speakable('Ответ – это 5', 'ru')).toBe('Ответ, это 5');
+});

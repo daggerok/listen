@@ -24,6 +24,10 @@ export function speakable(text: string, lang: Lang): string {
   let s = text.replace(/[‐‑]/g, '-').replace(/́/g, '');
   s = s.replace(/−(?=\s?[\d$])/g, ru ? 'минус ' : 'minus ');
   s = s.replace(/(\d)\s?[–—]\s?(\d)/g, ru ? '$1 до $2' : '$1 to $2');
+  // a dash or hyphen standing for a minus before an amount: "P/L: –$400", "(-5)" (owner 2026-12-03: "–400" was said
+  // without its minus)
+  const minus = ru ? 'минус ' : 'minus ';
+  s = s.replace(/(^|[(:=]\s?)[–—-]\s?(?=\$?\d)/g, `$1${minus}`).replace(/(\s)–\s?(?=\$?\d)/g, `$1${minus}`);
   s = s.replace(/[–—]/g, ', ');
   if (ru) s = sayLetters(sayMoney(s));
   s = s.replace(/[αβγΓδΔεθλμπρσΣτφχω∞±≈≤≥≠×√∑∫→%]/g, (c) => {

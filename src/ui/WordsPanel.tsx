@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { t } from '../app/i18n';
 import type { BookWords, Fix, SayRule, Term, WordSet } from '../app/words/model';
 import { saySample } from '../app/words/say-words';
+import { setName } from './set-names';
 import { previewForms } from '../app/words/terms';
 import { Field } from './Field';
 import { FileButtons } from './FileButtons';
@@ -16,9 +17,6 @@ import { WordRow } from './WordRow';
 // terms the translation keeps (options stay опционы, calls stay коллы), the listener's own terms and the fix list for
 // wrong words of a kept translation, and how the Russian voice says them ("Say as", stress marks). A new spelling or fix
 // shows at once; paragraphs translated with other English terms are counted and translated again only after Apply
-
-// the shown name of a ready set (t() takes literals only, so the i18n scan sees every text)
-const SET_NAMES: Record<string, () => string> = { 'finance-options': () => t('Finance: options') };
 
 type Editing = { kind: 'term'; was?: Term } | { kind: 'fix'; at?: number } | { kind: 'say'; at?: number } | null;
 
@@ -37,7 +35,7 @@ export function WordsPanel({ sets, words, english, stale, onSet, onTerm, onDropT
         ? t('The translation keeps the terms of the book: options stay опционы, calls stay коллы. The words are kept with this book.')
         : t('Ready sets are for English books translated into Russian.')}>
         {english && sets.map((s) => (
-          <Toggle key={s.id} label={`${SET_NAMES[s.id]?.() ?? s.name} · ${t('{n} terms', { n: s.terms.length })}`} checked={words.sets.indexOf(s.id) >= 0} onChange={(on) => onSet(s.id, on)} />
+          <Toggle key={s.id} label={`${setName(s)} · ${t('{n} terms', { n: s.terms.length })}`} checked={words.sets.indexOf(s.id) >= 0} onChange={(on) => onSet(s.id, on)} />
         ))}
       </Field>
       {stale > 0 && (
