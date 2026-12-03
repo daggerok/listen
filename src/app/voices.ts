@@ -23,6 +23,38 @@ export function voicesFor(voices: Voice[], lang: Lang): { local: Voice[]; online
   return { local: mine.filter((v) => v.localService), online: mine.filter((v) => !v.localService) };
 }
 
+// Gender of a voice (owner 2026-12-03: "show 🌐 voices first with male or female labels"). The Web Speech API does not
+// say it, so it comes from a table of known English and Russian voices: Chrome's Google voices by full name, Edge's
+// Microsoft voices ("Microsoft Dmitry Online (Natural) - Russian (Russia)", Windows "Microsoft Irina Desktop") and the
+// Apple voices of macOS and iOS ("Yuri", "Milena (Enhanced)") by first name. Voices not in the table get no label
+export type Gender = 'male' | 'female';
+const GOOGLE: Record<string, Gender> = {
+  'Google UK English Male': 'male', 'Google UK English Female': 'female', 'Google US English': 'female', 'Google русский': 'female',
+};
+const MALE = [
+  // Microsoft (Edge online and Windows)
+  'Abeo', 'Andrew', 'Brian', 'Chilemba', 'Christopher', 'Connor', 'David', 'Dmitry', 'Elimu', 'Eric', 'George', 'Guy', 'James', 'Liam', 'Luke',
+  'Mark', 'Mitchell', 'Pavel', 'Prabhat', 'Roger', 'Ryan', 'Sam', 'Steffan', 'Thomas', 'Wayne', 'William',
+  // Apple
+  'Aaron', 'Alex', 'Arthur', 'Bruce', 'Daniel', 'Eddy', 'Evan', 'Fred', 'Gordon', 'Grandpa', 'Junior', 'Lee', 'Nathan', 'Oliver', 'Ralph',
+  'Reed', 'Rishi', 'Rocko', 'Tom', 'Yuri',
+];
+const FEMALE = [
+  'Ana', 'Aria', 'Asilia', 'Ava', 'Clara', 'Emily', 'Emma', 'Ezinne', 'Hazel', 'Imani', 'Irina', 'Jenny', 'Leah', 'Libby', 'Luna', 'Maisie',
+  'Michelle', 'Molly', 'Natasha', 'Neerja', 'Rosa', 'Sonia', 'Susan', 'Svetlana', 'Yan', 'Zira',
+  'Agnes', 'Allison', 'Flo', 'Fiona', 'Grandma', 'Isha', 'Karen', 'Kate', 'Kathy', 'Katya', 'Milena', 'Moira', 'Nicky', 'Princess', 'Samantha',
+  'Sandy', 'Sangeeta', 'Serena', 'Shelley', 'Tessa', 'Veena', 'Vicki', 'Victoria', 'Zoe',
+];
+
+export function voiceGender(v: Pick<Voice, 'name'>): Gender | null {
+  const google = GOOGLE[v.name];
+  if (google) return google;
+  const first = (v.name.replace(/^Microsoft\s+/, '').split(/[\s(]/)[0] ?? '').replace(/Multilingual$/, '');
+  if (MALE.indexOf(first) >= 0) return 'male';
+  if (FEMALE.indexOf(first) >= 0) return 'female';
+  return null;
+}
+
 /** The owner's default voices by name, used when the browser has them and nothing is saved */
 export const PREFERRED: Record<'en' | 'ru', string[]> = { en: ['Google UK English Male'], ru: [] };
 

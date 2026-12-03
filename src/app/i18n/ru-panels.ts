@@ -7,6 +7,8 @@ export const RU_PANELS: Record<string, string> = {
   Automatic: 'Автоматически',
   'On this device': 'На этом устройстве',
   'Online: the text is sent to the voice provider': 'Онлайн: текст отправляется владельцу голоса',
+  male: 'мужской',
+  female: 'женский',
   'Listen to this voice': 'Послушать этот голос',
   Speed: 'Скорость',
   Equations: 'Формулы',
