@@ -3,7 +3,7 @@
 // Voices, settings, the last document and the steps: the small rules around the player
 import { expect, test } from 'bun:test';
 import { forget, loadDoc, loadPos, saveDoc, savePos } from './last';
-import { clampRate, DEFAULT_SETTINGS, nextRate, readSettings, saveSettings } from './settings';
+import { clampRate, clampTextSize, DEFAULT_SETTINGS, nextRate, readSettings, saveSettings } from './settings';
 import { stepStates } from './steps';
 import { normLang, pickVoice, voicesFor, type Voice } from './voices';
 import type { Extracted } from '../doc/model';
@@ -31,7 +31,7 @@ test('settings: defaults, junk, clamped rate, the speed chip cycle', () => {
   const s = memory();
   expect(readSettings(s)).toEqual(DEFAULT_SETTINGS);
   s.setItem('listen-settings', '{"rate":9,"equations":"skip","keepAwake":false,"voiceEn":3}');
-  expect(readSettings(s)).toEqual({ rate: 2, voiceEn: '', voiceRu: '', equations: 'skip', keepAwake: false });
+  expect(readSettings(s)).toEqual({ rate: 2, voiceEn: '', voiceRu: '', equations: 'skip', keepAwake: false, textSize: 100 });
   s.setItem('listen-settings', 'not json');
   expect(readSettings(s)).toEqual(DEFAULT_SETTINGS);
   saveSettings(s, { ...DEFAULT_SETTINGS, rate: 1.5 });
@@ -62,4 +62,14 @@ test('steps follow the state', () => {
   expect(stepStates({ ...base, extracting: { done: 1, all: 4 } })[1]).toEqual({ id: 'text', status: 'running', progress: 0.25 });
   expect(stepStates({ ...base, failed: true }).map((s) => s.status)).toEqual(['done', 'error', 'todo']);
   expect(stepStates({ ...base, hasDoc: true, playing: true }).map((s) => s.status)).toEqual(['done', 'done', 'running']);
+});
+
+test('text size: whole steps inside 70..150 percent, junk is 100', () => {
+  expect([100, 72, 108, 10, 400].map(clampTextSize)).toEqual([100, 70, 110, 70, 150]);
+  expect([undefined, '120', Number.NaN].map(clampTextSize)).toEqual([100, 100, 100]);
+  const s = memory();
+  saveSettings(s, { ...DEFAULT_SETTINGS, textSize: 125 });
+  expect(readSettings(s).textSize).toBe(125);
+  s.setItem('listen-settings', '{"textSize":999}');
+  expect(readSettings(s).textSize).toBe(150);
 });
