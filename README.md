@@ -14,6 +14,8 @@ Free, no ads, no limits, no sign-in. Your files never leave your device.
    the title makes the text bigger or smaller
 5. ⚙️ picks the English and the Russian voice. Each paragraph is read by the voice of its language
 6. Close the page whenever you like: the book and your place in it stay in this browser, press ▶ when you come back
+7. 📚 shows your texts: each one keeps its own place, 🗑️ deletes one. 📑 Contents lists the chapters with a switch to
+   read or skip each one, and **Go to page** jumps to a page of a PDF
 
 Good to know
 - The voices are the ones of your device or browser. On a Mac or an iPhone, more and better voices can be added in
@@ -22,12 +24,13 @@ Good to know
   picks them by itself
 - A phone stops these voices when its screen locks, so Listen keeps the screen on while it reads (⚙️ to turn off)
 - Contents, Index, References and similar parts of a book are skipped when the book is read through; tap a sentence
-  there to read it anyway
+  there to read it anyway, or switch the part on in 📑 Contents
+- Tables in a PDF are skipped too (⚙️ Skip tables to read them)
 - A PDF made of page pictures (a scan) cannot be read yet
 - No sound and a message that the voice did not start: Chrome on a Mac sometimes hangs its voice for every site.
   Quit Chrome completely (⌘Q), open it again and press ▶, or open the page in Safari
 
-Coming next: a library of books, better voices that keep playing with the phone locked, audio files to download,
+Coming next: better voices that keep playing with the phone locked, audio files to download,
 translation between English and Russian, more file types (EPUB, DOCX, FB2 and others), scans.
 
 ## Как пользоваться (по-русски)
@@ -39,13 +42,16 @@ translation between English and Russian, more file types (EPUB, DOCX, FB2 and ot
    с названием делает текст крупнее или мельче
 5. В ⚙️ выбираются английский и русский голос. Каждый абзац читается голосом своего языка
 6. Закрывай страницу когда угодно: книга и место, где ты остановился, сохраняются в этом браузере
+7. 📚 показывает твои тексты: у каждого своё место, 🗑️ удаляет текст. 📑 Содержание показывает главы с переключателем
+   «читать или пропускать», а **Перейти на страницу** открывает страницу PDF
 
 Полезно знать
 - Голоса берутся из твоего устройства или браузера. На Mac и iPhone голоса лучше можно добавить в настройках
   системы (Универсальный доступ, Устный контент, Голос системы, Управление голосами)
 - Голоса с 🌐 работают через интернет: текст уходит компании голоса (Google или Microsoft). Listen сам их не выбирает
 - Телефон глушит такие голоса, когда гаснет экран, поэтому Listen не даёт экрану погаснуть во время чтения
-- Содержание, указатель, литература и похожие части книги пропускаются при чтении подряд
+- Содержание, указатель, литература и похожие части книги пропускаются при чтении подряд; их можно включить в 📑
+- Таблицы в PDF тоже пропускаются (⚙️ Пропускать таблицы, чтобы читать их)
 - PDF из картинок страниц (скан) пока прочитать нельзя
 - Нет звука и сообщение, что голос не начал читать: Chrome на Mac иногда зависает с голосом сразу для всех сайтов.
   Закрой Chrome полностью (⌘Q), открой снова и нажми ▶ или открой страницу в Safari
