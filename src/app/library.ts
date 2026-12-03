@@ -5,7 +5,8 @@
 // tests and where IndexedDB is refused (a private window), like the speech port
 import type { Extracted, Lang } from '../doc/model';
 import type { Pos } from './reading';
-import type { Texts } from './translation';
+import { readStored, type StoredTexts } from './translation';
+import type { BookWords } from './words/model';
 
 export type DocMeta = {
   id: string;
@@ -20,6 +21,7 @@ export type DocMeta = {
   progress: number; // 0..1
   skips: Record<number, boolean>; // the listener's own chapter switches, by chapter index
   translated?: boolean; // the listener reads the machine translation (pos is then a place in it)
+  words?: BookWords; // the book's words for its translation (src/app/words): ready sets switched on, own entries
 };
 
 export type LibraryStore = {
@@ -29,8 +31,8 @@ export type LibraryStore = {
   putMeta(meta: DocMeta): Promise<void>;
   /** remove() drops the document's translations too */
   remove(id: string): Promise<void>;
-  getTexts(key: string): Promise<Texts | null>;
-  putTexts(key: string, texts: Texts): Promise<void>;
+  getTexts(key: string): Promise<StoredTexts | null>;
+  putTexts(key: string, texts: StoredTexts): Promise<void>;
 };
 
 /** The open document, kept between visits (the text itself is in the store) */
@@ -71,6 +73,7 @@ export function openedMeta(old: DocMeta | undefined, doc: Extracted, id: string,
     pos: old?.pos ?? null, progress: old?.progress ?? 0, skips: old?.skips ?? {},
   };
   if (old?.translated) meta.translated = true;
+  if (old?.words) meta.words = old.words;
   if (doc.pages) meta.pages = doc.pages;
   return meta;
 }
@@ -106,14 +109,14 @@ export function sizeParts(bytes: number): { n: string; unit: 'KB' | 'MB' | 'GB' 
 export function memoryStore(): LibraryStore {
   const metas = new Map<string, DocMeta>();
   const docs = new Map<string, Extracted>();
-  const texts = new Map<string, Texts>();
+  const texts = new Map<string, StoredTexts>();
   return {
     list: async () => Array.from(metas.values()),
     getDoc: async (id) => docs.get(id) ?? null,
     put: async (meta, doc) => { metas.set(meta.id, meta); docs.set(meta.id, doc); },
     putMeta: async (meta) => { if (docs.has(meta.id)) metas.set(meta.id, meta); },
     remove: async (id) => { metas.delete(id); docs.delete(id); Array.from(texts.keys()).forEach((k) => { if (k.startsWith(`${id}:`)) texts.delete(k); }); },
-    getTexts: async (key) => texts.get(key) ?? null,
+    getTexts: async (key) => { const v = texts.get(key); return v ? readStored(v) : null; },
     putTexts: async (key, t) => { texts.set(key, t); },
   };
 }
