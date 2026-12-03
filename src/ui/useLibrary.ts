@@ -4,6 +4,8 @@ import { idbStore, storageInfo, type StorageInfo } from '../app/db';
 import { dropLegacy, readLegacy } from '../app/legacy';
 import { byteSize, docId, memoryStore, openedMeta, setCurrentId, sortLibrary, type DocMeta, type LibraryStore } from '../app/library';
 
+export const SLOW_MS = 5000;
+
 const storage = (): Storage | undefined => { try { return globalThis.localStorage; } catch { return undefined; } };
 
 // The library store and its list for the UI: IndexedDB when the browser allows it (lasting), memory otherwise. On the
@@ -17,6 +19,7 @@ export function useLibrary() {
   const [ready, setReady] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [replaced, setReplaced] = useState(false);
+  const [slow, setSlow] = useState(false); // the library has not opened after SLOW_MS for any reason: the page says so
 
   const refresh = useCallback(async () => {
     const s = storeRef.current;
@@ -27,6 +30,7 @@ export function useLibrary() {
 
   useEffect(() => {
     let live = true;
+    const late = setTimeout(() => { if (live) setSlow(true); }, SLOW_MS);
     void (async () => {
       const idb = await idbStore({ blocked: () => { if (live) setBlocked(true); }, replaced: () => { if (live) setReplaced(true); } });
       if (live) setBlocked(false);
@@ -46,10 +50,11 @@ export function useLibrary() {
       setStore(s);
       setLasting(!!idb);
       await refresh();
-      if (live) setReady(true);
+      clearTimeout(late);
+      if (live) { setSlow(false); setReady(true); }
     })();
-    return () => { live = false; };
+    return () => { live = false; clearTimeout(late); };
   }, [refresh]);
 
-  return { store, list, info, lasting, ready, refresh, blocked, replaced };
+  return { store, list, info, lasting, ready, refresh, blocked, replaced, slow: slow && !blocked };
 }

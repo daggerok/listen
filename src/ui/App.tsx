@@ -387,6 +387,7 @@ export function App() {
         )}
         {unsaved && view === 'read' && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">{t('This text could not be kept in this browser (no space left); it stays open until the page is closed.')}</p>}
         {lib.blocked && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200" data-db-blocked>{t('Listen is still open in another tab with an older version. Close that tab or reload it, and this page goes on by itself.')}</p>}
+        {lib.slow && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200" data-db-slow>{t('Your texts are taking long to open. Close the other Listen tabs and windows (⌘⇧A finds them), then reload this page. Nothing is lost.')}</p>}
         {lib.replaced && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200" data-db-replaced>{t('Listen was updated in another tab. Reload this page to keep saving your place.')}</p>}
         {voiceError && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-500/10 dark:text-red-200">{speechErrorText(voiceError)}</p>}
 
