@@ -3,6 +3,7 @@ import { memo, useEffect, useRef } from 'react';
 import { t } from '../app/i18n';
 import type { Pos, Reading } from '../app/reading';
 import { Notice } from './Notice';
+import { PdfFigure } from './PdfFigure';
 
 // The text of one chapter with every sentence clickable (plan section 7). Only the chapter in view is rendered
 // (the largest chapter of the example book is about 700 sentences); the highlight class moves without a re-render
@@ -13,8 +14,11 @@ const Chapter = memo(function Chapter({ reading, from, to }: { reading: Reading;
   for (let b = from; b < to; b += 1) {
     const block = reading.doc.blocks[b];
     if (!block) continue;
+    block.figs?.forEach((f, i) => out.push(<PdfFigure key={`f${b}.${i}`} fig={f} />));
+    const after = () => block.figsAfter?.forEach((f, i) => out.push(<PdfFigure key={`a${b}.${i}`} fig={f} />));
     if (reading.isPending(b)) {
       out.push(<p key={b} className="mb-[1.1em] font-sans text-[.85em] italic text-dim/70" data-pending><span data-s={`${b}:0`}>{t('Translating…')}</span></p>);
+      after();
       continue;
     }
     const parts = reading.sentences(b).map((s, i) => (
@@ -27,6 +31,7 @@ const Chapter = memo(function Chapter({ reading, from, to }: { reading: Reading;
     else if (block.kind === 'table') out.push(<p key={b} lang={langAttr} className="mb-[1.1em] rounded-xl bg-sunk px-3 py-2 font-sans text-[.8em] text-dim" data-table>{parts}</p>);
     else if (block.kind === 'caption') out.push(<p key={b} lang={langAttr} className="mb-[1.1em] text-[.85em] italic text-dim">{parts}</p>);
     else out.push(<p key={b} lang={langAttr} className="mb-[1.1em]">{parts}</p>);
+    after();
   }
   return <>{out}</>;
 });

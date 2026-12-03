@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createStore } from '../shared/store';
 import { themeIcon, type ThemeMode } from '../shared/theme';
 import { LANG_FLAGS, lang as uiLang, setLang, t } from '../app/i18n';
+import { carryOver, earlierCopy } from '../app/carry';
 import { askToKeep } from '../app/db';
 import { byteSize, currentId, docId, openedMeta, setCurrentId, validPos, type DocMeta } from '../app/library';
 import { jumpTo, type Jump } from '../app/jumps';
@@ -85,7 +86,7 @@ export function App() {
   const moved = useRef(false); // the user picked a view or a text before the library finished loading
   const go = useCallback((v: 'home' | 'read') => { moved.current = true; setView(v); }, []);
   const [unsaved, setUnsaved] = useState(false);
-  const [extracting, setExtracting] = useState<{ done: number; all: number } | null>(null);
+  const [extracting, setExtracting] = useState<{ done: number; all: number; step?: 'text' | 'pictures' } | null>(null);
   const [problem, setProblem] = useState<ExtractProblem | null>(null);
   const [testError, setTestError] = useState('');
   const [started, setStarted] = useState(false);
@@ -190,15 +191,25 @@ export function App() {
   }, [player]);
 
   // a new file or text: into the library (the same text again keeps its place), then on screen
-  const opened = useCallback((d: Extracted) => {
+  // a book stored before the text rules changed gets a new id: its earlier copy hands over place and translations
+  // (src/app/carry.ts) and goes away once the new copy is stored
+  const opened = useCallback(async (d: Extracted) => {
     moved.current = true;
     const id = docId(d);
     const first = lib.list.length === 0;
-    const meta = openedMeta(lib.list.find((m) => m.id === id), d, id, byteSize(d), Date.now());
-    show(d, meta);
     const store = lib.store;
+    const same = lib.list.find((m) => m.id === id);
+    const prev = same || !store ? undefined : earlierCopy(lib.list, d, id);
+    const carried = prev && store ? await carryOver(store, prev, d, id).catch(() => null) : null;
+    const meta = openedMeta(same ?? carried ?? undefined, d, id, byteSize(d), Date.now());
+    show(d, meta);
     if (!store) { setUnsaved(true); return; }
-    void store.put(meta, d).then(() => { setUnsaved(false); if (first) void askToKeep(); return lib.refresh(); }, () => setUnsaved(true));
+    void store.put(meta, d).then(async () => {
+      setUnsaved(false);
+      if (carried) await store.remove(carried.id).catch(() => undefined);
+      if (first) void askToKeep();
+      return lib.refresh();
+    }, () => setUnsaved(true));
   }, [lib, show]);
 
   const openStored = useCallback(async (m: DocMeta) => {
@@ -259,7 +270,7 @@ export function App() {
     setProblem(null);
     setExtracting({ done: 0, all: 0 });
     try {
-      opened(await extractFile(f, labels(), (done, all) => setExtracting({ done, all })));
+      await opened(await extractFile(f, labels(), (done, all, step) => setExtracting({ done, all, step })));
     } catch (e) {
       setProblem(e instanceof ExtractError ? e.problem : 'broken');
     } finally {
@@ -268,7 +279,7 @@ export function App() {
   }, [opened]);
 
   const openText = useCallback((text: string) => {
-    try { opened(extractPasted(text, labels())); } catch (e) { setProblem(e instanceof ExtractError ? e.problem : 'empty'); }
+    try { void opened(extractPasted(text, labels())); } catch (e) { setProblem(e instanceof ExtractError ? e.problem : 'empty'); }
   }, [opened]);
 
   // a file dropped anywhere on the page opens it
@@ -422,7 +433,7 @@ export function App() {
         {problem && <Notice tone="warn" alert>{problemText(problem)}</Notice>}
         {extracting && (
           <p className="text-sm text-dim" role="status">
-            {extracting.all ? t('Reading page {n} of {m}', { n: extracting.done, m: extracting.all }) : t('Opening the file')}
+            {!extracting.all ? t('Opening the file') : extracting.step === 'pictures' ? t('Cutting out pictures: page {n} of {m} with pictures', { n: extracting.done, m: extracting.all }) : t('Reading page {n} of {m}', { n: extracting.done, m: extracting.all })}
           </p>
         )}
         {unsaved && view === 'read' && <Notice tone="warn">{t('This text could not be kept in this browser (no space left); it stays open until the page is closed.')}</Notice>}

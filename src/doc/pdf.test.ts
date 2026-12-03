@@ -80,6 +80,26 @@ test('lines become paragraphs, headings, equation labels and captions; a paragra
   ]);
 });
 
+test('a caption keeps its next lines: own font until the font changes, body font until a sentence ends', () => {
+  const blocks = toBlocks([[
+    L('Some body text sits above the picture and', 700, 1),
+    L('ends here.', 688, 1),
+    L('Figure 1.7 The spread of a made-up particle', 640, 1),
+    L('over 1,000 steps.', 628, 1),
+    L('As the next paragraph says, the steps are small.', 610, 1),
+    L('Figure 1.3 (a) A made-up histogram with unfair', 560, 1, 8),
+    L('dice. (b) Another one with fair dice.', 550, 1, 8),
+    L('Body text goes on right after the caption.', 538, 1),
+  ]], 10);
+  expect(blocks.map((b) => [b.kind, b.text])).toEqual([
+    ['p', 'Some body text sits above the picture and ends here.'],
+    ['caption', 'Figure 1.7 The spread of a made-up particle over 1,000 steps.'],
+    ['p', 'As the next paragraph says, the steps are small.'],
+    ['caption', 'Figure 1.3 (a) A made-up histogram with unfair dice. (b) Another one with fair dice.'],
+    ['p', 'Body text goes on right after the caption.'],
+  ]);
+});
+
 test('outline entries become chapters; pages before the first one are a skipped front part', () => {
   const blocks = toBlocks([
     [L('Contents', 700, 1, 16), L('Chapter One 3', 680, 1)],

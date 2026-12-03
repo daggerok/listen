@@ -59,7 +59,9 @@ export function docId(doc: Extracted): string {
 
 /** Bytes the document takes as stored (UTF-8 of its JSON), shown in the library */
 export function byteSize(doc: Extracted): number {
-  return new TextEncoder().encode(JSON.stringify(doc)).length;
+  let pictures = 0;
+  doc.blocks.forEach((b) => { b.figs?.forEach((f) => { pictures += f.img.size; }); b.figsAfter?.forEach((f) => { pictures += f.img.size; }); });
+  return new TextEncoder().encode(JSON.stringify(doc)).length + pictures;
 }
 
 /** The record of a document just opened: a new one, or the old one with its place and switches kept */

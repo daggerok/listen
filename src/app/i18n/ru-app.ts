@@ -41,6 +41,7 @@ export const RU_APP: Record<string, string> = {
   Text: 'Текст',
   Listen: 'Слушать',
   'Reading page {n} of {m}': 'Читаю страницу {n} из {m}',
+  'Cutting out pictures: page {n} of {m} with pictures': 'Вырезаю картинки: страница {n} из {m} с картинками',
   'Opening the file': 'Открываю файл',
   // messages
   'This browser cannot read aloud. Try Chrome, Safari, Edge or Firefox.': 'Этот браузер не умеет читать вслух. Попробуй Chrome, Safari, Edge или Firefox.',

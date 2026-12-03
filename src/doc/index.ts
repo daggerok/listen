@@ -3,6 +3,7 @@
 import { detectLang } from '../app/lang';
 import { ExtractError, type Extracted } from './model';
 import { chaptersOfBlocks, decodeText, plainToBlocks } from './text';
+import type { Progress } from './pdf-doc';
 
 export const MAX_BYTES = 200 * 1024 * 1024;
 
@@ -31,7 +32,7 @@ export function extractPasted(text: string, labels: Labels): Extracted {
   return fromText(text, '', 'paste', labels);
 }
 
-export async function extractFile(file: File, labels: Labels, onProgress?: (done: number, all: number) => void): Promise<Extracted> {
+export async function extractFile(file: File, labels: Labels, onProgress?: Progress): Promise<Extracted> {
   if (file.size > MAX_BYTES) throw new ExtractError('too-big');
   const bytes = new Uint8Array(await file.arrayBuffer());
   const kind = sniff(file.name, bytes.subarray(0, 8));
