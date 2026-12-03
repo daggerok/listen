@@ -174,15 +174,15 @@ export function App() {
             <span className="relative inline-flex">{icon.icon}{icon.auto && <span className="absolute -right-2 -top-1.5 text-[8px] font-bold leading-none">A</span>}</span>
           </button>
         </div>
+        {/* the panels slide down inside the sticky header, so they open under the toolbar wherever the page is scrolled */}
+        <div className="w-full px-3 sm:px-6">
+          <SlidePanel id="help-wrap" open={help.open} title={`❓ ${t('How to use')}`} onClose={help.hide}><HelpPanel /></SlidePanel>
+          <SlidePanel id="settings-wrap" open={settingsPanel.open} title={`⚙️ ${t('Settings')}`} onClose={settingsPanel.hide}>
+            <SettingsPanel settings={settings} voices={voiceList} hasDoc={!!doc} onChange={changeSettings} onTest={test}
+              onForget={() => { player?.dispose(); forget(storage()); setDoc(null); setView('open'); }} />
+          </SlidePanel>
+        </div>
       </header>
-
-      <div className="w-full px-3 sm:px-6">
-        <SlidePanel id="help-wrap" open={help.open} title={`❓ ${t('How to use')}`} onClose={help.hide}><HelpPanel /></SlidePanel>
-        <SlidePanel id="settings-wrap" open={settingsPanel.open} title={`⚙️ ${t('Settings')}`} onClose={settingsPanel.hide}>
-          <SettingsPanel settings={settings} voices={voiceList} hasDoc={!!doc} onChange={changeSettings} onTest={test}
-            onForget={() => { player?.dispose(); forget(storage()); setDoc(null); setView('open'); }} />
-        </SlidePanel>
-      </div>
 
       <main className="flex w-full flex-1 flex-col gap-4 px-3 py-4 sm:px-6 sm:py-6">
         {!speechSupported() && (
