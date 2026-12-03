@@ -16,21 +16,20 @@ const Chapter = memo(function Chapter({ reading, from, to }: { reading: Reading;
     if (!block) continue;
     block.figs?.forEach((f, i) => out.push(<PdfFigure key={`f${b}.${i}`} fig={f} />));
     const after = () => block.figsAfter?.forEach((f, i) => out.push(<PdfFigure key={`a${b}.${i}`} fig={f} />));
-    if (reading.isPending(b)) {
-      out.push(<p key={b} className="mb-[1.1em] font-sans text-[.85em] italic text-dim/70" data-pending><span data-s={`${b}:0`}>{t('Translating…')}</span></p>);
-      after();
-      continue;
-    }
-    const parts = reading.sentences(b).map((s, i) => (
+    // a block not translated yet shows its original greyed (owner 2026-12-03), one piece the player waits on
+    const pending = reading.isPending(b);
+    const parts = pending ? <span data-s={`${b}:0`}>{block.text}</span> : reading.sentences(b).map((s, i) => (
       <span key={i} data-s={`${b}:${i}`}>{s}{' '}</span>
     ));
-    const lang = reading.langOf(b);
+    const lang = reading.langOf(b); // from the text itself: the original language while it waits
     const langAttr = lang === 'other' ? undefined : lang;
-    if (block.kind === 'h') out.push(<h2 key={b} lang={langAttr} className="mb-[.6em] mt-[1.8em] font-sans text-[1.25em] font-bold leading-snug tracking-tight first:mt-0">{parts}</h2>);
+    const wait = pending ? { 'data-pending': '', 'aria-busy': true, title: t('Translating…') } : {};
+    const dim = pending ? ' opacity-45' : '';
+    if (block.kind === 'h') out.push(<h2 key={b} lang={langAttr} {...wait} className={`mb-[.6em] mt-[1.8em] font-sans text-[1.25em] font-bold leading-snug tracking-tight first:mt-0${dim}`}>{parts}</h2>);
     else if (block.kind === 'equation') out.push(<p key={b} className="my-2 text-center font-mono text-[.8em] text-dim"><span data-s={`${b}:0`}>({block.text})</span></p>);
-    else if (block.kind === 'table') out.push(<p key={b} lang={langAttr} className="mb-[1.1em] rounded-xl bg-sunk px-3 py-2 font-sans text-[.8em] text-dim" data-table>{parts}</p>);
-    else if (block.kind === 'caption') out.push(<p key={b} lang={langAttr} className="mb-[1.1em] text-[.85em] italic text-dim">{parts}</p>);
-    else out.push(<p key={b} lang={langAttr} className="mb-[1.1em]">{parts}</p>);
+    else if (block.kind === 'table') out.push(<p key={b} lang={langAttr} {...wait} className={`mb-[1.1em] rounded-xl bg-sunk px-3 py-2 font-sans text-[.8em] text-dim${dim}`} data-table>{parts}</p>);
+    else if (block.kind === 'caption') out.push(<p key={b} lang={langAttr} {...wait} className={`mb-[1.1em] text-[.85em] italic text-dim${dim}`}>{parts}</p>);
+    else out.push(<p key={b} lang={langAttr} {...wait} className={`mb-[1.1em]${dim}`}>{parts}</p>);
     after();
   }
   return <>{out}</>;
@@ -40,6 +39,7 @@ export function Reader({ reading, version, chapter, pos, follow, onPick, onUserS
   reading: Reading; version: number; chapter: number; pos: Pos; follow: boolean; onPick: (pos: Pos) => void; onUserScroll: () => void; textSize: number;
 }) {
   const root = useRef<HTMLDivElement>(null);
+  const placed = useRef(false);
   const chapters = reading.doc.chapters;
   const from = chapters[chapter]?.start ?? 0;
   const to = chapters[chapter + 1]?.start ?? reading.doc.blocks.length;
@@ -48,12 +48,16 @@ export function Reader({ reading, version, chapter, pos, follow, onPick, onUserS
     const el = root.current;
     if (!el) return;
     el.querySelectorAll('.cur').forEach((n) => n.classList.remove('cur'));
-    const cur = el.querySelector(`[data-s="${pos.block}:${pos.sent}"]`);
+    // the sentence, else its block (a block not translated yet is one piece)
+    const cur = el.querySelector(`[data-s="${pos.block}:${pos.sent}"]`) ?? el.querySelector(`[data-s^="${pos.block}:"]`);
     if (!cur) return;
     cur.classList.add('cur');
-    if (follow) {
+    // the reader opens at the place being read at once; later moves glide
+    const first = !placed.current;
+    placed.current = true;
+    if (follow || first) {
       const reduce = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      cur.scrollIntoView?.({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+      cur.scrollIntoView?.({ block: 'center', behavior: reduce || first ? 'auto' : 'smooth' });
     }
   }, [pos.block, pos.sent, chapter, follow, version]);
 

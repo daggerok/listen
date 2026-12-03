@@ -7,9 +7,10 @@ import { Segmented } from './Segmented';
 
 // Original or machine translation of the open text (plan section 6), under the title: the choice, and while the
 // translation is read how far it got and that it is a machine translation by Opus-MT. The same choice is the 🌐
-// button of the toolbar (TranslateButton); the question before the download and its progress are TranslateNotice
-export function TranslateBar({ pair, translated, asking, downloading, job, onChoose }: {
-  pair: Pair; translated: boolean; asking: boolean; downloading: boolean; job: JobState | null; onChoose: (translated: boolean) => void;
+// button of the toolbar (TranslateButton); the question before the download and its progress are TranslateNotice.
+// Translate again clears only this text's translation, which is then made again from the place being read
+export function TranslateBar({ pair, translated, asking, downloading, job, onChoose, onAgain }: {
+  pair: Pair; translated: boolean; asking: boolean; downloading: boolean; job: JobState | null; onChoose: (translated: boolean) => void; onAgain: () => void;
 }) {
   const target = pair === 'en-ru' ? t('Russian translation') : t('English translation');
   const done = job && job.all ? job.done / job.all : 0;
@@ -25,6 +26,9 @@ export function TranslateBar({ pair, translated, asking, downloading, job, onCho
           {job.error ? t('The translation stopped: {error}. Press ▶ to try again.', { error: job.error })
             : job.done >= job.all ? t('Translated: all of it.') : t('Translated: {p}%, the rest follows the reading.', { p: percent(done) })}
           {' '}{t('Machine translation by Opus-MT (Helsinki-NLP, CC BY 4.0), it can be wrong.')}
+          {job.done > 0 && (<>{' '}<button type="button" className="font-semibold text-accent hover:underline" data-translate-again
+            title={t('Clears this translation and translates again from the place being read; the original stays')}
+            onClick={(e) => { e.currentTarget.blur(); onAgain(); }}>{t('Translate again')}</button></>)}
         </p>
       )}
     </div>

@@ -34,6 +34,8 @@ export const RU_READER: Record<string, string> = {
   'Downloading the translation model: {p}% of {size}': 'Скачиваю модель перевода: {p}% из {size}',
   'The translation stopped: {error}. Press ▶ to try again.': 'Перевод остановился: {error}. Нажми ▶, чтобы попробовать снова.',
   'Translated: all of it.': 'Переведено всё.',
+  'Translate again': 'Перевести заново',
+  'Clears this translation and translates again from the place being read; the original stays': 'Удаляет этот перевод и переводит снова с места чтения; оригинал остаётся',
   'Translated: {p}%, the rest follows the reading.': 'Переведено {p}%, остальное переводится по ходу чтения.',
   'Machine translation by Opus-MT (Helsinki-NLP, CC BY 4.0), it can be wrong.': 'Машинный перевод Opus-MT (Helsinki-NLP, CC BY 4.0), в нём бывают ошибки.',
   'The translation stopped. Press ▶ to try again.': 'Перевод остановился. Нажми ▶, чтобы попробовать снова.',
