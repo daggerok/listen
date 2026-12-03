@@ -18,6 +18,7 @@ const Chapter = memo(function Chapter({ reading, from, to }: { reading: Reading;
     const langAttr = lang === 'other' ? undefined : lang;
     if (block.kind === 'h') out.push(<h2 key={b} lang={langAttr} className="mb-3 mt-8 font-sans text-[1.2em] font-bold leading-snug first:mt-0">{parts}</h2>);
     else if (block.kind === 'equation') out.push(<p key={b} className="my-2 text-center font-mono text-[.8em] text-slate-500"><span data-s={`${b}:0`}>({block.text})</span></p>);
+    else if (block.kind === 'table') out.push(<p key={b} lang={langAttr} className="mb-4 rounded-lg bg-slate-100 p-2 font-sans text-[.8em] text-slate-600 dark:bg-slate-800 dark:text-slate-400" data-table>{parts}</p>);
     else if (block.kind === 'caption') out.push(<p key={b} lang={langAttr} className="mb-4 text-[.85em] italic text-slate-600 dark:text-slate-400">{parts}</p>);
     else out.push(<p key={b} lang={langAttr} className="mb-4">{parts}</p>);
   }
@@ -55,7 +56,7 @@ export function Reader({ reading, chapter, pos, follow, onPick, onUserScroll, te
         const [b, s] = v.split(':').map(Number);
         if (b !== undefined && s !== undefined) onPick({ block: b, sent: s });
       }}>
-      {chapters[chapter]?.skip && (
+      {reading.chapterSkipped(chapter) && (
         <p className="mb-6 rounded-lg bg-amber-50 p-3 font-sans text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
           {t('This part is skipped when the book is read through. Tap a sentence to read it anyway.')}
         </p>

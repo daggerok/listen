@@ -5,7 +5,7 @@ import { expect, test } from 'bun:test';
 import { fakeSpeech } from '../speech/fake-speech';
 import type { Block, Chapter } from '../doc/model';
 import { createPlayer } from './player';
-import { chapterOf, Reading } from './reading';
+import { blockAtPage, chapterOf, Reading } from './reading';
 
 const P = (text: string): Block => ({ kind: 'p', text });
 const doc = (blocks: Block[], chapters: Chapter[] = []) => ({ title: 'T', lang: 'en' as const, blocks, chapters });
@@ -30,6 +30,28 @@ test('reading order: sentences, blocks, equations by the setting, skipped chapte
   expect(r.progress({ block: 0, sent: 0 })).toBe(0);
   expect(r.progress({ block: 6, sent: 0 })).toBeGreaterThan(0.85);
   expect(r.secondsLeft({ block: 0, sent: 0 }, 1)).toBeCloseTo(r.secondsLeft({ block: 0, sent: 0 }, 2) * 2, 5);
+});
+
+test('chapter switches of the listener override the title rule; tables skipped unless switched on; chapter progress; page jump', () => {
+  const blocks: Block[] = [
+    { kind: 'h', text: 'Contents', page: 1 }, P('Listed.'), { kind: 'h', text: 'One', page: 2 }, P('A one. A two.'),
+    { kind: 'table', text: 'Strike, Delta. 100, 0.5. 110, 0.3.', page: 3 }, P('After the table.'), { kind: 'h', text: 'Two', page: 5 }, P('B one.'),
+  ];
+  blocks[3] = { ...P('A one. A two.'), page: 2 };
+  const chapters: Chapter[] = [{ title: 'Contents', start: 0, level: 1, skip: true }, { title: 'One', start: 2, level: 1, skip: false }, { title: 'Two', start: 6, level: 1, skip: false }];
+  const r = new Reading(doc(blocks, chapters), { equations: 'say' });
+  const order = () => { const out: string[] = []; for (let p = r.start(); p; p = r.next(p)) out.push(r.spoken(p)); return out; };
+  expect(order()).toEqual(['One', 'A one.', 'A two.', 'After the table.', 'Two', 'B one.']);
+  r.setOptions({ equations: 'say', tables: 'read', skips: { 0: false, 1: true } });
+  expect([r.chapterSkipped(0), r.chapterSkipped(1), r.chapterSkipped(2)]).toEqual([false, true, false]);
+  expect(order()).toEqual(['Contents', 'Listed.', 'Two', 'B one.']);
+  r.setOptions({ equations: 'say', tables: 'read' });
+  expect(order()).toContain('Strike, Delta.');
+  expect(r.chapterProgress(1, { block: 0, sent: 0 })).toBe(0);
+  expect(r.chapterProgress(1, { block: 7, sent: 0 })).toBe(1);
+  const mid = r.chapterProgress(1, { block: 4, sent: 0 });
+  expect(mid > 0.2 && mid < 0.6).toBe(true);
+  expect([blockAtPage(blocks, 1), blockAtPage(blocks, 3), blockAtPage(blocks, 4), blockAtPage(blocks, 9)]).toEqual([0, 4, 6, -1]);
 });
 
 test('player: plays through, pause re-speaks the sentence, a stale end after cancel is ignored', () => {

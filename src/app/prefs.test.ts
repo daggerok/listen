@@ -1,8 +1,9 @@
 /// <reference types="bun" />
 /// <reference lib="esnext" />
-// Voices, settings, the last document and the steps: the small rules around the player
+// Voices, settings, the library rules, the PR 1 document moving in, and the steps: the small rules around the player
 import { expect, test } from 'bun:test';
-import { forget, loadDoc, loadPos, saveDoc, savePos } from './last';
+import { dropLegacy, readLegacy } from './legacy';
+import { byteSize, currentId, docId, memoryStore, openedMeta, percent, setCurrentId, sizeParts, sortLibrary, validPos, type DocMeta } from './library';
 import { clampRate, clampTextSize, DEFAULT_SETTINGS, nextRate, readSettings, saveSettings } from './settings';
 import { stepStates } from './steps';
 import { normLang, pickVoice, voicesFor, type Voice } from './voices';
@@ -31,7 +32,9 @@ test('settings: defaults, junk, clamped rate, the speed chip cycle', () => {
   const s = memory();
   expect(readSettings(s)).toEqual(DEFAULT_SETTINGS);
   s.setItem('listen-settings', '{"rate":9,"equations":"skip","keepAwake":false,"voiceEn":3}');
-  expect(readSettings(s)).toEqual({ rate: 2, voiceEn: '', voiceRu: '', equations: 'skip', keepAwake: false, textSize: 100 });
+  expect(readSettings(s)).toEqual({ rate: 2, voiceEn: '', voiceRu: '', equations: 'skip', keepAwake: false, skipTables: true, textSize: 100 });
+  s.setItem('listen-settings', '{"skipTables":false}');
+  expect(readSettings(s).skipTables).toBe(false);
   s.setItem('listen-settings', 'not json');
   expect(readSettings(s)).toEqual(DEFAULT_SETTINGS);
   saveSettings(s, { ...DEFAULT_SETTINGS, rate: 1.5 });
@@ -41,19 +44,60 @@ test('settings: defaults, junk, clamped rate, the speed chip cycle', () => {
   expect(readSettings({ getItem: () => { throw new Error('blocked'); } })).toEqual(DEFAULT_SETTINGS);
 });
 
-test('the last document and position: saved, validated, forgotten; a refused write keeps nothing half done', () => {
+const DOC: Extracted = { title: 'T', name: '', type: 'paste', lang: 'en', blocks: [{ kind: 'p', text: 'A.' }, { kind: 'p', text: 'B.' }], chapters: [] };
+
+test('library: the same text gets the same id, reopening keeps the place and the switches', async () => {
+  const id = docId(DOC);
+  expect(docId({ ...DOC, title: 'Other title' })).toBe(id);
+  expect(docId({ ...DOC, blocks: [{ kind: 'p', text: 'A.' }, { kind: 'p', text: 'C.' }] })).not.toBe(id);
+  expect(docId({ ...DOC, type: 'txt' })).not.toBe(id);
+  const size = byteSize(DOC);
+  expect(size).toBe(new TextEncoder().encode(JSON.stringify(DOC)).length);
+  const first = openedMeta(undefined, DOC, id, size, 100);
+  expect(first).toEqual({ id, title: 'T', lang: 'en', type: 'paste', size, addedAt: 100, openedAt: 100, pos: null, progress: 0, skips: {} });
+  const read = { ...first, pos: { block: 1, sent: 0 }, progress: 0.5, skips: { 0: true } };
+  const again = openedMeta(read, { ...DOC, pages: 3 }, id, size, 200);
+  expect([again.addedAt, again.openedAt, again.pos, again.progress, again.skips, again.pages]).toEqual([100, 200, { block: 1, sent: 0 }, 0.5, { 0: true }, 3]);
+
+  const store = memoryStore();
+  await store.put(first, DOC);
+  await store.putMeta(read);
+  await store.putMeta({ ...read, id: 'gone' }); // a record without its text is never kept
+  expect((await store.list()).map((m) => [m.id, m.progress])).toEqual([[id, 0.5]]);
+  expect((await store.getDoc(id))?.title).toBe('T');
+  await store.remove(id);
+  expect(await store.list()).toEqual([]);
+  expect(await store.getDoc(id)).toBeNull();
+});
+
+test('library: last opened first, positions checked, percent and sizes for the list, the current id', () => {
+  const m = (id: string, openedAt: number) => ({ id, openedAt }) as DocMeta;
+  expect(sortLibrary([m('a', 1), m('b', 3), m('c', 2)]).map((x) => x.id)).toEqual(['b', 'c', 'a']);
+  expect(validPos({ block: 1, sent: 0 }, 2)).toEqual({ block: 1, sent: 0 });
+  expect([validPos({ block: 2, sent: 0 }, 2), validPos(null, 2), validPos({ block: -1, sent: 0 }, 2)]).toEqual([null, null, null]);
+  expect([0, 0.001, 0.5, 0.996, 1, Number.NaN].map(percent)).toEqual([0, 1, 50, 99, 100, 0]);
+  expect([500, 300 * 1024, 2.25 * 1024 * 1024, 300 * 1024 * 1024, 5 * 1024 * 1024 * 1024].map(sizeParts))
+    .toEqual([{ n: '1', unit: 'KB' }, { n: '300', unit: 'KB' }, { n: '2.3', unit: 'MB' }, { n: '300', unit: 'MB' }, { n: '5.0', unit: 'GB' }]);
   const s = memory();
-  const doc: Extracted = { title: 'T', name: '', type: 'paste', lang: 'en', blocks: [{ kind: 'p', text: 'A.' }, { kind: 'p', text: 'B.' }], chapters: [] };
-  expect(saveDoc(s, doc)).toBe(true);
-  savePos(s, { block: 1, sent: 0 });
-  expect(loadDoc(s)?.title).toBe('T');
-  expect(loadPos(s, 2)).toEqual({ block: 1, sent: 0 });
-  expect(loadPos(s, 1)).toBeNull();
-  expect(s.keys().every((k) => k.startsWith('listen'))).toBe(true);
-  forget(s);
-  expect(loadDoc(s)).toBeNull();
-  const full = { ...memory(), setItem: () => { throw new Error('quota'); } };
-  expect(saveDoc(full, doc)).toBe(false);
+  expect(currentId(s)).toBeNull();
+  setCurrentId(s, 'd1');
+  expect(currentId(s)).toBe('d1');
+  setCurrentId(s, null);
+  expect(currentId(s)).toBeNull();
+});
+
+test('the PR 1 document moves in: read with its place, a broken one is null, drop clears both keys', () => {
+  const s = memory();
+  expect(readLegacy(s)).toBeNull();
+  s.setItem('listen-last', JSON.stringify(DOC));
+  s.setItem('listen-last-pos', '{"block":1,"sent":0}');
+  expect(readLegacy(s)).toEqual({ doc: DOC, pos: { block: 1, sent: 0 } });
+  s.setItem('listen-last-pos', '{"block":7,"sent":0}');
+  expect(readLegacy(s)?.pos).toBeNull();
+  s.setItem('listen-last', 'not json');
+  expect(readLegacy(s)).toBeNull();
+  dropLegacy(s);
+  expect(s.keys()).toEqual([]);
 });
 
 test('steps follow the state', () => {

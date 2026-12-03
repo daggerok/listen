@@ -41,6 +41,9 @@ html, body { margin: 0; }
 .dark .btn{background:#1e293b;border-color:#475569;color:#e2e8f0}
 .dark .btn:hover{background:#334155}
 .dark .btn.primary{background:#6366f1;border-color:#6366f1;color:#fff}
+.btn.danger{background:#dc2626;border-color:#dc2626;color:#fff}
+.btn.danger:hover{background:#ef4444}
+.dark .btn.danger{background:#dc2626;border-color:#dc2626;color:#fff}
 .inp{display:block;width:100%;min-height:2.75rem;padding:.5rem .75rem;border-radius:.625rem;border:1px solid #cbd5e1;background:#fff;color:inherit;font-size:1rem}
 .inp:focus{outline:none;border-color:#6366f1}
 .dark .inp{background:#0f172a;border-color:#334155}

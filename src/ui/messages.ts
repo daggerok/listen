@@ -2,6 +2,7 @@
 // Sentences for the codes the pure code returns (pattern i18n-en-ru: pure code returns codes, the UI translates)
 import { t } from '../app/i18n';
 import type { ExtractProblem } from '../doc/model';
+import { sizeParts } from '../app/library';
 
 export function problemText(p: ExtractProblem): string {
   switch (p) {
@@ -28,4 +29,12 @@ export function speechErrorText(error: string): string {
     case 'language-unavailable': return t('This voice is not available. Pick another voice in ⚙️ Settings and press ▶.');
     default: return t('The voice stopped with an error: {error}. Press ▶ to try again.', { error });
   }
+}
+
+/** Bytes as "2.1 MB" in the UI language */
+export function sizeText(bytes: number): string {
+  const p = sizeParts(bytes);
+  if (p.unit === 'GB') return t('{n} GB', { n: p.n });
+  if (p.unit === 'MB') return t('{n} MB', { n: p.n });
+  return t('{n} KB', { n: p.n });
 }

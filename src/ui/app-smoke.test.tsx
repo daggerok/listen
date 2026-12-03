@@ -2,7 +2,8 @@
 /// <reference types="node" />
 /// <reference lib="esnext" />
 // UI smoke on happy-dom with a stubbed speechSynthesis (nothing sounds): paste text -> sentences on screen, ▶ speaks
-// the first sentence, a click on a sentence reads from there, the language button switches the UI, panels slide
+// the first sentence, a click on a sentence reads from there, the language button switches the UI, panels slide,
+// the text is in the library (memory store: happy-dom has no IndexedDB) with its place
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 
@@ -35,7 +36,7 @@ test('paste, read, pick a sentence, switch language, open settings', async () =>
   localStorage.clear();
   document.body.innerHTML = '<div id="root"></div>';
   const root = createRoot(document.getElementById('root') as HTMLElement);
-  await act(async () => { root.render(<App />); });
+  await act(async () => { root.render(<App />); await wait(20); });
 
   const area = document.querySelector('textarea') as HTMLTextAreaElement;
   expect(area).toBeTruthy();
@@ -47,7 +48,7 @@ test('paste, read, pick a sentence, switch language, open settings', async () =>
   const readAloud = Array.from(document.querySelectorAll('button')).find((b) => b.textContent?.includes('Read aloud')) as HTMLButtonElement;
   await act(async () => { readAloud.click(); });
   expect(document.querySelectorAll('[data-s]').length).toBe(3);
-  expect(localStorage.getItem('listen-last')).toContain('First sentence here.');
+  expect(localStorage.getItem('listen-current')).toMatch(/^d[0-9a-f]{8}/);
 
   const play = document.querySelector('[data-play]') as HTMLButtonElement;
   await act(async () => { play.click(); await wait(); });
@@ -58,7 +59,6 @@ test('paste, read, pick a sentence, switch language, open settings', async () =>
   const third = document.querySelector('[data-s="1:0"]') as HTMLElement;
   await act(async () => { third.click(); await wait(); });
   expect(spoken[spoken.length - 1]).toBe('Это русский абзац для проверки голоса.');
-  expect(JSON.parse(localStorage.getItem('listen-last-pos') ?? 'null')).toEqual({ block: 1, sent: 0 });
 
   const langButton = document.querySelector('[data-lang-button]') as HTMLButtonElement;
   await act(async () => { langButton.click(); });
@@ -69,6 +69,17 @@ test('paste, read, pick a sentence, switch language, open settings', async () =>
   await act(async () => { gear.click(); });
   expect(document.getElementById('settings-wrap')?.className).toContain('open');
   expect(localStorage.getItem('listen-panel-settings')).toBe('open');
+
+  const contents = document.querySelector('[aria-controls="contents-wrap"]') as HTMLButtonElement;
+  await act(async () => { contents.click(); });
+  expect(document.getElementById('contents-wrap')?.className).toContain('open');
+  expect(document.querySelectorAll('[data-contents-row]').length).toBe(1);
+
+  const library = document.querySelector('[data-open-button]') as HTMLButtonElement;
+  await act(async () => { library.click(); await wait(20); });
+  const rows = document.querySelectorAll('[data-library-row]');
+  expect(rows.length).toBe(1);
+  expect(rows[0]?.textContent).toMatch(/[1-9]\d?%/);
   expect(Object.keys(localStorage).every((k) => k.startsWith('listen'))).toBe(true);
   await act(async () => { root.unmount(); });
 });

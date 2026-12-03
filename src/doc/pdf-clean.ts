@@ -43,6 +43,22 @@ export function dropRepeated(pages: Line[][], heights: number[], body: number, p
   });
 }
 
+/** A table row: 2 or more cells, short on average (a sentence with one wide gap is not a row) */
+const isRow = (l: Line | undefined): boolean => !!l?.cells && l.cells.length >= 2 && l.cells.join('').length / l.cells.length <= 30;
+const rowText = (cells: string[]): string => cells.map((c) => c.replace(/[.,;:]+$/, '')).join(', ');
+
+/** Runs of 3 or more consecutive table rows on a page: start index -> end index (exclusive) */
+export function tableRuns(lines: Line[]): Map<number, number> {
+  const runs = new Map<number, number>();
+  for (let i = 0; i < lines.length;) {
+    let j = i;
+    while (isRow(lines[j])) j += 1;
+    if (j - i >= 3) runs.set(i, j);
+    i = Math.max(j, i + 1);
+  }
+  return runs;
+}
+
 function median(xs: number[]): number {
   if (!xs.length) return 0;
   const s = xs.slice().sort((a, b) => a - b);
@@ -53,7 +69,7 @@ function median(xs: number[]): number {
  * Lines of all pages -> blocks. A new paragraph starts where the gap to the line above is over 1.25 x the usual gap
  * of the page, or the font changes between body and heading size; a paragraph goes on across a page break when its
  * last line does not end a sentence. A line at least 1.25 x the body height is a heading (consecutive heading lines
- * join); a lone "(1.9)" is an equation label; "Figure 1.2 ..." a caption
+ * join); a lone "(1.9)" is an equation label; "Figure 1.2 ..." a caption; 3 or more rows of short cells a table
  */
 export function toBlocks(pages: Line[][], body: number): Block[] {
   const blocks: Block[] = [];
@@ -67,7 +83,18 @@ export function toBlocks(pages: Line[][], body: number): Block[] {
       if (a && b && Math.abs(a.h - body) < 1 && Math.abs(b.h - body) < 1) gaps.push(a.y - b.y);
     }
     const usual = median(gaps.filter((g) => g > 0)) || body * 1.2;
+    const runs = tableRuns(lines);
+    let tableEnd = -1;
     lines.forEach((line, i) => {
+      if (i < tableEnd) return;
+      const run = runs.get(i);
+      if (run !== undefined) {
+        const rows = lines.slice(i, run).map((l) => rowText((l.cells ?? []).map(normalizeChars)));
+        blocks.push({ kind: 'table', text: rows.join('. ') + '.', page: line.page, y: line.y });
+        tableEnd = run;
+        close();
+        return;
+      }
       const text = normalizeChars(line.text);
       if (!text) return;
       const prev = i > 0 ? lines[i - 1] : undefined;

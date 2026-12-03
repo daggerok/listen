@@ -5,7 +5,10 @@
 // Kept as is: PDF, TXT, MD, Chrome, Safari, Edge, Firefox. Russian in «ты», no dashes
 export const RU_APP: Record<string, string> = {
   // toolbar
-  'Open another file or text': 'Открыть другой файл или текст',
+  'Library: your texts, open a file or paste text': 'Библиотека: твои тексты, открыть файл или вставить текст',
+  Contents: 'Содержание',
+  'Open another text': 'Открыть другой текст',
+  'This text could not be kept in this browser (no space left); it stays open until the page is closed.': 'Этот текст не получилось сохранить в браузере (нет места); он открыт, пока страница не закрыта.',
   Help: 'Справка',
   Settings: 'Настройки',
   'Language: English (click for Russian)': 'Язык: русский (нажми для английского)',
@@ -58,6 +61,8 @@ export const RU_APP: Record<string, string> = {
   '⚙️ picks the English and the Russian voice. Each paragraph is read by the voice of its language.': 'В ⚙️ выбираются английский и русский голос. Каждый абзац читается голосом своего языка.',
   'The book and your place in it stay in this browser: come back later and press ▶.': 'Книга и место, где ты остановился, сохраняются в этом браузере: вернись позже и нажми ▶.',
   'Keys: Space plays and pauses, ← and → go one sentence back or forward.': 'Клавиши: пробел запускает и ставит на паузу, ← и → переходят на предложение назад или вперёд.',
-  'Coming next: a library of books, better voices that play with the phone locked, audio files to download, translation between English and Russian.':
-    'Скоро: библиотека книг, голоса лучше, которые читают при заблокированном телефоне, аудиофайлы для скачивания, перевод между английским и русским.',
+  '📚 Library keeps every text you opened with its place; 📑 Contents shows the parts, switches them off and jumps to a page.':
+    '📚 Библиотека хранит каждый открытый текст вместе с местом, где ты остановился; 📑 Содержание показывает части, выключает их и переходит на страницу.',
+  'Coming next: better voices that play with the phone locked, audio files to download, translation between English and Russian.':
+    'Скоро: голоса лучше, которые читают при заблокированном телефоне, аудиофайлы для скачивания, перевод между английским и русским.',
 };
