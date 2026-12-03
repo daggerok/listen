@@ -69,6 +69,8 @@ export function App() {
   const metaRef = useRef<DocMeta | null>(null);
   const [skips, setSkips] = useState<Record<number, boolean>>({});
   const [view, setView] = useState<'home' | 'read'>('home');
+  const moved = useRef(false); // the user picked a view or a text before the library finished loading
+  const go = useCallback((v: 'home' | 'read') => { moved.current = true; setView(v); }, []);
   const [unsaved, setUnsaved] = useState(false);
   const [extracting, setExtracting] = useState<{ done: number; all: number } | null>(null);
   const [problem, setProblem] = useState<ExtractProblem | null>(null);
@@ -76,7 +78,9 @@ export function App() {
   const [started, setStarted] = useState(false);
 
   const reading = useMemo(() => (doc ? new Reading(doc, readOptions(settingsRef.current, metaRef.current?.skips ?? {})) : null), [doc]);
-  useEffect(() => { reading?.setOptions(readOptions(settings, skips)); }, [reading, settings, skips]);
+  // options go in during render (not in an effect), so the Contents switches and the progress drawn in this same
+  // render already see a skip switched a moment ago; setOptions is idempotent
+  useMemo(() => { reading?.setOptions(readOptions(settings, skips)); }, [reading, settings, skips]);
 
   const player = useMemo(() => {
     if (!reading || !speech) return null;
@@ -124,6 +128,7 @@ export function App() {
 
   // a new file or text: into the library (the same text again keeps its place), then on screen
   const opened = useCallback((d: Extracted) => {
+    moved.current = true;
     const id = docId(d);
     const first = lib.list.length === 0;
     const meta = openedMeta(lib.list.find((m) => m.id === id), d, id, byteSize(d), Date.now());
@@ -157,16 +162,20 @@ export function App() {
   }, [lib, player]);
 
   // first run: the document open last time opens again
+  // (not when the user already went somewhere while the library was loading)
   const booted = useRef(false);
   useEffect(() => {
     if (!lib.ready || booted.current) return;
     booted.current = true;
+    if (moved.current) return;
     const id = currentId(storage());
     const m = lib.list.find((x) => x.id === id);
     if (m) void openStored(m);
   }, [lib.ready, lib.list, openStored]);
   const refreshLibrary = lib.refresh;
   useEffect(() => { if (view === 'home') void refreshLibrary(); }, [view, refreshLibrary]);
+  // the library starts at the top: the reader's scroll would leave it above the window
+  useEffect(() => { if (view === 'home') globalThis.scrollTo?.(0, 0); }, [view]);
 
   const setSkip = useCallback((c: number, skip: boolean) => {
     const meta = metaRef.current;
@@ -246,11 +255,11 @@ export function App() {
     <div className={`flex min-h-dvh flex-col ${reader ? 'pb-32 sm:pb-24' : ''}`}>
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-slate-50/95 backdrop-blur dark:border-slate-700 dark:bg-slate-900/95">
         <div className="flex w-full items-center gap-1 px-3 py-2 sm:px-6">
-          <button type="button" className="mr-auto flex items-center gap-2 rounded-lg px-1 text-lg font-bold" onClick={(e) => { e.currentTarget.blur(); setView(doc ? 'read' : 'home'); }}>
+          <button type="button" className="mr-auto flex items-center gap-2 rounded-lg px-1 text-lg font-bold" onClick={(e) => { e.currentTarget.blur(); go(doc ? 'read' : 'home'); }}>
             <span aria-hidden="true">🎧</span> Listen
           </button>
           <button type="button" className={`tb ${view === 'home' ? 'on' : ''}`} title={t('Library: your texts, open a file or paste text')} aria-label={t('Library: your texts, open a file or paste text')}
-            onClick={(e) => { e.currentTarget.blur(); setView('home'); }} data-open-button>📚</button>
+            onClick={(e) => { e.currentTarget.blur(); go('home'); }} data-open-button>📚</button>
           {reading && (
             <button type="button" className={`tb ${contents.open ? 'on' : ''}`} title={t('Contents')} aria-label={t('Contents')} aria-expanded={contents.open} aria-controls="contents-wrap" onClick={contents.toggle}>📑</button>
           )}
@@ -295,7 +304,7 @@ export function App() {
 
         {lib.ready && (view === 'home' || !reading) && (
           <>
-            {doc && <button type="button" className="btn self-center" onClick={() => setView('read')}>← {t('Back to {title}', { title: doc.title })}</button>}
+            {doc && <button type="button" className="btn max-w-full self-start overflow-hidden !justify-start" onClick={(e) => { e.currentTarget.blur(); setView('read'); }}><span className="min-w-0 truncate">← {t('Back to {title}', { title: doc.title })}</span></button>}
             {lib.list.length > 0 && <Library list={lib.list} info={lib.info} lasting={lib.lasting} current={metaRef.current?.id ?? null} onOpen={(m) => { void openStored(m); }} onDelete={(m) => { void remove(m); }} />}
             <OpenCard onFile={(f) => { void openFile(f); }} onText={openText} busy={!!extracting} compact={lib.list.length > 0} />
           </>

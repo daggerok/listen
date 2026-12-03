@@ -9,7 +9,7 @@ export function OpenCard({ onFile, onText, busy, compact }: { onFile: (f: File) 
   const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('');
   return (
-    <section className="mx-auto flex w-full max-w-2xl flex-col gap-5" data-open-card>
+    <section className="flex w-full flex-col gap-5" data-open-card>
       {compact ? (
         <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">📄 {t('Open another text')}</h2>
       ) : (
