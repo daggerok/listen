@@ -15,6 +15,18 @@ export type TranslatePort = { translate(pair: Pair, texts: string[]): Promise<st
 /** The translation of every block by index, null where it is not done yet */
 export type Texts = Array<string | null>;
 export type JobState = { done: number; all: number; error: string; running: boolean };
+/** What is kept per document and direction: the texts, and per block the key of the terms protected when it was
+ * translated (src/app/words/terms.ts protectKey); a plain array kept before the words came is read with empty keys */
+export type StoredTexts = { v: 2; texts: Texts; keys: Array<string | null> };
+export const emptyStored = (): StoredTexts => ({ v: 2, texts: [], keys: [] });
+export function readStored(v: unknown): StoredTexts {
+  if (Array.isArray(v)) return { v: 2, texts: v as Texts, keys: [] };
+  const s = v as Partial<StoredTexts> | null;
+  return s && Array.isArray(s.texts) ? { v: 2, texts: s.texts, keys: Array.isArray(s.keys) ? s.keys : [] } : emptyStored();
+}
+/** Job options: keys kept so far, the key of a block as it is translated now, and how a kept text is shown (the
+ * listener's words put in, src/app/words) */
+export type JobOptions = { keys?: Array<string | null>; keyOf?: (block: number) => string; show?: (text: string) => string };
 
 /** What gets translated: every block with text except equations (they are read as "Equation 1.9" in any language) */
 export const translatable = (b: Block): boolean => b.kind !== 'equation' && b.text.trim() !== '';
@@ -39,13 +51,13 @@ export function cleanTranslation(text: string, lang: Lang): string {
 export const translationKey = (docId: string, pair: Pair): string => `${docId}:${pair}`;
 
 /** The translated document as far as it goes, and the blocks still to translate */
-export function translatedReading(doc: ReadDoc, pair: Pair, texts: Texts, opts: ReadOptions): Reading {
+export function translatedReading(doc: ReadDoc, pair: Pair, texts: Texts, opts: ReadOptions, show: (text: string) => string = (x) => x): Reading {
   const reading = new Reading({ ...doc, lang: targetOf(pair), blocks: doc.blocks.slice(), chapters: doc.chapters.slice() }, opts);
   const pending: number[] = [];
   doc.blocks.forEach((b, i) => {
     const tr = texts[i];
     if (!translatable(b)) return;
-    if (typeof tr === 'string') reading.fill(i, cleanTranslation(tr, targetOf(pair))); else pending.push(i);
+    if (typeof tr === 'string') reading.fill(i, cleanTranslation(show(tr), targetOf(pair))); else pending.push(i);
   });
   reading.pend(pending);
   return reading;
@@ -58,11 +70,13 @@ export class TranslationJob {
   private cursor = 0;
   private run = 0; // a stop() or a new start() ends the loop of an older run
   private texts: Texts;
+  private keys: Array<string | null>;
   private unsaved = 0;
 
   constructor(private source: Reading, readonly target: Reading, private pair: Pair, texts: Texts, private port: TranslatePort,
-    private save: (texts: Texts) => void, private every = 10) {
+    private save: (texts: Texts, keys: Array<string | null>) => void, private every = 10, private opts: JobOptions = {}) {
     this.texts = source.doc.blocks.map((_, i) => texts[i] ?? null);
+    this.keys = source.doc.blocks.map((_, i) => opts.keys?.[i] ?? null);
     const all = source.doc.blocks.filter(translatable).length;
     this.state = createStore<JobState>({ done: all - target.pendingCount(), all, error: '', running: false });
     target.want = (b) => { this.cursor = b; };
@@ -78,7 +92,7 @@ export class TranslationJob {
   stop(): void {
     this.run += 1;
     if (this.state.get().running) this.state.set((s) => ({ ...s, running: false }));
-    if (this.unsaved) { this.unsaved = 0; this.save(this.texts.slice()); }
+    if (this.unsaved) { this.unsaved = 0; this.save(this.texts.slice(), this.keys.slice()); }
   }
 
   /** The next pending block at or after the cursor, then from the start; -1 when all are done */
@@ -106,19 +120,20 @@ export class TranslationJob {
         const error = e instanceof Error ? e.message : String(e);
         this.state.set((s) => ({ ...s, running: false, error }));
         this.target.failPending(new Error('translate'));
-        if (this.unsaved) { this.unsaved = 0; this.save(this.texts.slice()); }
+        if (this.unsaved) { this.unsaved = 0; this.save(this.texts.slice(), this.keys.slice()); }
         return;
       }
       if (run !== this.run || !this.target.isPending(b)) continue;
       const text = out.map((x) => x.trim()).filter(Boolean).join(' ');
       this.texts[b] = text;
-      this.target.fill(b, cleanTranslation(text, targetOf(this.pair)));
+      this.keys[b] = this.opts.keyOf ? this.opts.keyOf(b) : null;
+      this.target.fill(b, cleanTranslation(this.opts.show ? this.opts.show(text) : text, targetOf(this.pair)));
       if (this.cursor === at) this.cursor = b + 1;
       this.unsaved += 1;
-      if (this.unsaved >= this.every) { this.unsaved = 0; this.save(this.texts.slice()); }
+      if (this.unsaved >= this.every) { this.unsaved = 0; this.save(this.texts.slice(), this.keys.slice()); }
       this.state.set((s) => ({ ...s, done: s.done + 1 }));
     }
     this.state.set((s) => ({ ...s, running: false }));
-    if (this.unsaved) { this.unsaved = 0; this.save(this.texts.slice()); }
+    if (this.unsaved) { this.unsaved = 0; this.save(this.texts.slice(), this.keys.slice()); }
   }
 }

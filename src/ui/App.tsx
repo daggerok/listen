@@ -12,7 +12,12 @@ import { createPlayer, type PlayerState } from '../app/player';
 import { blockAtPage, chapterOf, Reading, type Pos } from '../app/reading';
 import { nextRate, readSettings, saveSettings, type Settings } from '../app/settings';
 import { stepStates } from '../app/steps';
-import { translatedReading, translationKey, TranslationJob, type JobState, type Texts } from '../app/translation';
+import { emptyStored, translatedReading, translationKey, TranslationJob, type JobState, type StoredTexts } from '../app/translation';
+import { activeWords, clearBlocks, NO_WORDS, staleBlocks, withSet } from '../app/words/book-words';
+import type { BookWords } from '../app/words/model';
+import { WORD_SETS } from '../app/words/sets/finance-options';
+import { freeStandIns } from '../app/words/stand-ins';
+import { protectKey, render, withTerms } from '../app/words/terms';
 import { pickVoice } from '../app/voices';
 import { extractFile, extractPasted, type Labels } from '../doc';
 import { ExtractError, type Extracted, type ExtractProblem, type Lang } from '../doc/model';
@@ -38,6 +43,8 @@ import { TranslateBar } from './TranslateBar';
 import { TranslateButton } from './TranslateButton';
 import { TranslateNotice } from './TranslateNotice';
 import { usePanel } from './usePanel';
+import { WordsChip } from './WordsChip';
+import { WordsPanel } from './WordsPanel';
 import { useStore } from './useStore';
 import { useLibrary } from './useLibrary';
 import { useTheme } from './useTheme';
@@ -61,6 +68,7 @@ export function App() {
   const help = usePanel('help', () => false);
   const settingsPanel = usePanel('settings', () => false);
   const contents = usePanel('contents', () => false);
+  const wordsPanel = usePanel('words', () => false);
   const lib = useLibrary();
 
   const [settings, setSettings] = useState<Settings>(() => readSettings(storage()));
@@ -98,30 +106,59 @@ export function App() {
   const pair = doc ? pairFor(doc.lang) : null;
   const [translated, setTranslated] = useState(false);
   const [asking, setAsking] = useState(false);
-  const [texts, setTexts] = useState<{ key: string; texts: Texts } | null>(null);
+  const [texts, setTexts] = useState<{ key: string; stored: StoredTexts } | null>(null);
+  // the book's words (src/app/words): its terms go into the translation through stand-ins, the kept text shows them
+  const [words, setWords] = useState<BookWords>(NO_WORDS);
+  const active = useMemo(() => activeWords(words, WORD_SETS, pair), [words, pair]);
+  const termsRef = useRef(active.terms);
+  termsRef.current = active.terms;
+  const pool = useMemo(() => (doc ? freeStandIns(doc.blocks.map((b) => b.text).join(' ')) : []), [doc]);
+  const translator = useMemo(() => withTerms(workerTranslator, () => termsRef.current, pool), [pool]);
+  const showText = useCallback((x: string) => render(x, active.terms), [active.terms]);
   const trKey = doc && pair && metaRef.current ? translationKey(metaRef.current.id, pair) : '';
   useEffect(() => {
     if (!translated || !trKey || texts?.key === trKey) return undefined;
     let live = true;
     const store = lib.store;
-    void (store ? store.getTexts(trKey).catch(() => null) : Promise.resolve(null)).then((got) => { if (live) setTexts({ key: trKey, texts: got ?? [] }); });
+    void (store ? store.getTexts(trKey).catch(() => null) : Promise.resolve(null)).then((got) => { if (live) setTexts({ key: trKey, stored: got ?? emptyStored() }); });
     return () => { live = false; };
   }, [translated, trKey, texts, lib.store]);
   const trReading = useMemo(() => (translated && doc && pair && texts?.key === trKey
-    ? translatedReading(doc, pair, texts.texts, readOptions(settingsRef.current, metaRef.current?.skips ?? {})) : null), [translated, doc, pair, texts, trKey]);
+    ? translatedReading(doc, pair, texts.stored.texts, readOptions(settingsRef.current, metaRef.current?.skips ?? {}), showText) : null), [translated, doc, pair, texts, trKey, showText]);
   const job = useMemo(() => {
     if (!trReading || !original || !pair || !texts) return null;
     const key = texts.key;
     const store = lib.store;
-    return new TranslationJob(original, trReading, pair, texts.texts, workerTranslator, (all) => { store?.putTexts(key, all).catch(() => undefined); });
-  }, [trReading, original, pair, texts, lib.store]);
+    const blocks = original.doc.blocks;
+    return new TranslationJob(original, trReading, pair, texts.stored.texts, translator, (all, keys) => { store?.putTexts(key, { v: 2, texts: all, keys }).catch(() => undefined); }, 10,
+      { keys: texts.stored.keys, keyOf: (b) => protectKey(blocks[b]?.text ?? '', termsRef.current), show: showText });
+  }, [trReading, original, pair, texts, lib.store, translator, showText]);
+  // paragraphs kept with other terms than the book's words now: counted, translated again after Apply
+  const stale = useMemo(() => (doc && texts && texts.key === trKey ? staleBlocks(doc.blocks, texts.stored, active.terms) : []), [doc, texts, trKey, active.terms]);
+  const changeWords = useCallback((next: BookWords) => {
+    const meta = metaRef.current;
+    if (meta) { metaRef.current = { ...meta, words: next }; lib.store?.putMeta(metaRef.current).catch(() => undefined); }
+    setWords(next);
+    // the job writes what it has, the kept texts are read again (with this session's paragraphs) under the new words
+    job?.stop();
+    setTexts(null);
+  }, [lib.store, job]);
+  const applyWords = useCallback(async () => {
+    const store = lib.store;
+    if (!doc || !trKey) return;
+    job?.stop();
+    const fresh = (store ? await store.getTexts(trKey).catch(() => null) : null) ?? texts?.stored ?? emptyStored();
+    const next = clearBlocks(fresh, staleBlocks(doc.blocks, fresh, termsRef.current));
+    await store?.putTexts(trKey, next).catch(() => undefined);
+    setTexts({ key: trKey, stored: next });
+  }, [lib.store, doc, trKey, job, texts]);
   // Translate again: the job stops (its last texts are written first), the kept translation is emptied, a new job
   // starts from the place being read
   const translateAgain = useCallback(() => {
     if (!trKey) return;
     job?.stop();
     const store = lib.store;
-    void (store ? store.putTexts(trKey, []).catch(() => undefined) : Promise.resolve()).then(() => setTexts({ key: trKey, texts: [] }));
+    void (store ? store.putTexts(trKey, emptyStored()).catch(() => undefined) : Promise.resolve()).then(() => setTexts({ key: trKey, stored: emptyStored() }));
   }, [job, trKey, lib.store]);
   const jobStore = useStore(job?.state ?? noJob);
   const jobState = job ? jobStore : null;
@@ -185,6 +222,7 @@ export function App() {
     player?.dispose();
     metaRef.current = meta;
     setSkips(meta.skips);
+    setWords(meta.words ?? NO_WORDS);
     // the translation opens again only when its model is still in this browser, else it asks before downloading
     setTranslated(false);
     setAsking(false);
@@ -429,9 +467,16 @@ export function App() {
                 onGo={(c) => { showChapter(c); contents.hide(); }} />
             </SlidePanel>
           )}
+          {reader && pair && (
+            <SlidePanel id="words-wrap" open={wordsPanel.open} title={`📖 ${t('Words')}`} onClose={wordsPanel.hide}>
+              <WordsPanel sets={WORD_SETS} words={words} english={pair === 'en-ru'} stale={stale.length}
+                onSet={(id, on) => changeWords(withSet(words, id, on))} onApply={() => { void applyWords(); }} />
+            </SlidePanel>
+          )}
           <SlidePanel id="help-wrap" open={help.open} title={`❓ ${t('How to use')}`} onClose={help.hide}><HelpPanel /></SlidePanel>
           <SlidePanel id="settings-wrap" open={settingsPanel.open} title={`⚙️ ${t('Settings')}`} onClose={settingsPanel.hide}>
-            <SettingsPanel settings={settings} voices={voiceList} onChange={changeSettings} onTest={test} />
+            <SettingsPanel settings={settings} voices={voiceList} onChange={changeSettings} onTest={test}
+              onWords={reader && pair === 'en-ru' ? () => { settingsPanel.hide(); wordsPanel.show(); } : undefined} />
           </SlidePanel>
         </div>
       </header>
@@ -471,7 +516,12 @@ export function App() {
                 <Steps steps={steps} />
                 <h1 className="font-serif text-3xl font-semibold leading-tight tracking-tight sm:text-4xl" lang={reading.doc.lang === 'other' ? undefined : reading.doc.lang}>{reading.doc.title}</h1>
                 <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-                  {pair && <TranslateBar pair={pair} translated={translated} asking={asking} downloading={!!model} job={jobState} onChoose={chooseText} onAgain={translateAgain} />}
+                  {pair && (
+                    <div className="flex min-w-0 flex-col gap-2">
+                      <TranslateBar pair={pair} translated={translated} asking={asking} downloading={!!model} job={jobState} onChoose={chooseText} onAgain={translateAgain} />
+                      {pair === 'en-ru' && <div><WordsChip count={active.terms.length} stale={stale.length} open={wordsPanel.open} onOpen={wordsPanel.toggle} /></div>}
+                    </div>
+                  )}
                   <span className="ml-auto flex min-h-13 items-center"><TextSize value={settings.textSize} onChange={(textSize) => changeSettings({ textSize })} /></span>
                 </div>
                 {viewChapter !== playingChapter && (

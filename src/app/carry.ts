@@ -6,7 +6,7 @@ import type { Block, Extracted } from '../doc/model';
 import type { Pair } from '../engine/models';
 import type { DocMeta, LibraryStore } from './library';
 import type { Pos } from './reading';
-import { translationKey, type Texts } from './translation';
+import { translationKey, type StoredTexts, type Texts } from './translation';
 
 /** Share of old blocks that must be found again for the books to count as the same */
 export const SAME_BOOK = 0.6;
@@ -58,8 +58,8 @@ export async function carryOver(store: LibraryStore, prev: DocMeta, doc: Extract
   if (!sameBook(map)) return null;
   for (let i = 0; i < PAIRS.length; i += 1) {
     const pair = PAIRS[i] as Pair;
-    const texts = await store.getTexts(translationKey(prev.id, pair));
-    if (texts) await store.putTexts(translationKey(id, pair), carryTexts(texts, map, doc.blocks.length));
+    const kept: StoredTexts | null = await store.getTexts(translationKey(prev.id, pair));
+    if (kept) await store.putTexts(translationKey(id, pair), { v: 2, texts: carryTexts(kept.texts, map, doc.blocks.length), keys: carryTexts(kept.keys, map, doc.blocks.length) });
   }
   return { ...prev, pos: carryPos(prev.pos, map) };
 }

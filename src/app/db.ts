@@ -5,7 +5,7 @@
 // library.ts and tested there; null when the browser refuses IndexedDB (the app then keeps documents in memory)
 import type { Extracted } from '../doc/model';
 import type { DocMeta, LibraryStore } from './library';
-import type { Texts } from './translation';
+import { readStored } from './translation';
 
 export const DB_NAME = 'listen-db';
 export const DB_VERSION = 2;
@@ -60,7 +60,7 @@ export async function idbStore(events: DbEvents = {}): Promise<LibraryStore | nu
       tx.objectStore(TRANSLATIONS).delete(IDBKeyRange.bound(`${id}:`, `${id};`, false, true));
       await committed(tx);
     },
-    getTexts: async (key) => ((await done(db.transaction(TRANSLATIONS).objectStore(TRANSLATIONS).get(key))) as Texts | undefined) ?? null,
+    getTexts: async (key) => { const v: unknown = await done(db.transaction(TRANSLATIONS).objectStore(TRANSLATIONS).get(key)); return v == null ? null : readStored(v); },
     async putTexts(key, texts) {
       const tx = db.transaction(TRANSLATIONS, 'readwrite');
       tx.objectStore(TRANSLATIONS).put(texts, key);

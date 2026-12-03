@@ -9,8 +9,8 @@ import { TextSize } from './TextSize';
 import { Toggle } from './Toggle';
 import { VoiceSelect } from './VoiceSelect';
 
-export function SettingsPanel({ settings, voices, onChange, onTest }: {
-  settings: Settings; voices: Voice[]; onChange: (p: Partial<Settings>) => void; onTest: (lang: Lang) => void;
+export function SettingsPanel({ settings, voices, onChange, onTest, onWords }: {
+  settings: Settings; voices: Voice[]; onChange: (p: Partial<Settings>) => void; onTest: (lang: Lang) => void; onWords?: () => void;
 }) {
   return (
     <div className="grid gap-x-8 gap-y-6 text-sm md:grid-cols-2">
@@ -26,6 +26,11 @@ export function SettingsPanel({ settings, voices, onChange, onTest }: {
       <Field label={t('Text size')}>
         <TextSize value={settings.textSize} onChange={(textSize) => onChange({ textSize })} wide />
       </Field>
+      {onWords && (
+        <Field label={t('Words')} hint={t('Terms the translation of the open book keeps, like options as опционы.')}>
+          <button type="button" className="btn self-start" onClick={(e) => { e.currentTarget.blur(); onWords(); }}>📖 {t('Words of this book')}</button>
+        </Field>
+      )}
       <Field label={t('Equations')} hint={t('Equations in books are pictures; only their numbers are text.')}>
         <Segmented label={t('Equations')} value={settings.equations} options={[{ value: 'say', text: t('Say "Equation 1.9"') }, { value: 'skip', text: t('Skip') }]} onChange={(equations) => onChange({ equations })} />
       </Field>

@@ -25,7 +25,9 @@ Free, no ads, no limits, no sign-in. Your files stay on your device.
    device paragraph by paragraph, ahead of the reading, and read by the voice of that language; **Original** switches
    back. A paragraph not translated yet shows its original in grey. The translation is kept with the text;
    **Translate again** under the switch clears it and translates from your place. It is a machine translation
-   (Opus-MT) and can be wrong
+   (Opus-MT) and can be wrong. **📖 Words** under the switch keeps the terms of a book in the translation: turn on
+   **Finance: options** and options stay опционы, calls stay коллы; **Apply** translates again the paragraphs made
+   before
 
 Good to know
 - The voices are the ones of your device or browser. On a Mac or an iPhone, more and better voices can be added in
@@ -68,7 +70,9 @@ translation between English and Russian, more file types (EPUB, DOCX, FB2 and ot
    устройстве, по абзацам, впереди чтения, и читается голосом этого языка; **Оригинал** возвращает исходный текст.
    Абзац, который ещё не переведён, показан на языке оригинала серым. Перевод сохраняется вместе с текстом;
    **Перевести заново** под переключателем удаляет его и переводит снова с места чтения. Это машинный перевод
-   (Opus-MT), в нём бывают ошибки
+   (Opus-MT), в нём бывают ошибки. **📖 Слова** под переключателем сохраняют термины книги в переводе: включи
+   **Финансы: опционы**, и options останутся опционами, calls - коллами; **Применить** переведёт заново абзацы,
+   переведённые раньше
 
 Полезно знать
 - Голоса берутся из твоего устройства или браузера. На Mac и iPhone голоса лучше можно добавить в настройках
