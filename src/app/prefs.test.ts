@@ -15,13 +15,17 @@ const memory = () => {
 };
 const V = (name: string, lang: string, localService = true, def = false): Voice => ({ voiceURI: name, name, lang, localService, default: def });
 
-test('voices: saved first, else a local voice of the language; online voices never picked by themselves', () => {
+test('voices: saved first, else the owner\'s default, else a local voice; other online voices never picked by themselves', () => {
   const list = [V('Google US English', 'en-US', false), V('Alex', 'en-US'), V('Daniel', 'en-GB'), V('Milena', 'ru_RU'), V('Google русский', 'ru-RU', false)];
   expect(pickVoice(list, 'en', '')?.name).toBe('Alex');
   expect(pickVoice(list, 'en', 'Daniel')?.name).toBe('Daniel');
   expect(pickVoice(list, 'en', 'gone')?.name).toBe('Alex');
   expect(pickVoice(list, 'ru', '')?.name).toBe('Milena');
   expect(pickVoice([V('Google русский', 'ru-RU', false)], 'ru', '')).toBeNull();
+  const chrome = [...list, V('Google UK English Male', 'en-GB', false)];
+  expect(pickVoice(chrome, 'en', '')?.name).toBe('Google UK English Male');
+  expect(pickVoice(chrome, 'en', 'Daniel')?.name).toBe('Daniel');
+  expect(pickVoice(chrome, 'ru', '')?.name).toBe('Milena');
   expect(voicesFor(list, 'ru').online.map((v) => v.name)).toEqual(['Google русский']);
   expect(normLang('ru_ru')).toBe('ru-RU');
   expect(voicesFor([V('Bubbles', 'en-US', true, true), V('Samantha', 'en-US')], 'en').local.map((v) => v.name)).toEqual(['Samantha']);

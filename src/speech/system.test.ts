@@ -113,3 +113,22 @@ test('no voices yet (Chrome, first second): the first sentence waits for them, t
   await wait(150);
   expect(queue.map((u) => [u.text, (u.voice as { name?: string } | undefined)?.name, u.lang])).toEqual([['Waits.', 'Moira', 'en-IE']]);
 });
+
+test('an online voice (Chrome cuts it after about 15 s) gets a long sentence in parts, one after another; a local voice gets it whole', async () => {
+  voiceList = [
+    { voiceURI: 'Google UK English Male', name: 'Google UK English Male', lang: 'en-GB', localService: false, default: false },
+    { voiceURI: 'Daniel', name: 'Daniel', lang: 'en-GB', localService: true, default: false },
+  ];
+  const long = Array.from({ length: 40 }, (_, i) => `word${i}`).join(' ') + '.';
+  let ended = 0;
+  systemSpeech(() => 'Google UK English Male', 40).speak({ text: long, lang: 'en', rate: 1 }, () => { ended += 1; }, () => undefined);
+  expect(queue.length).toBe(1);
+  expect(queue[0]!.text.length).toBeLessThanOrEqual(140);
+  for (let i = 0; i < 10 && ended === 0; i += 1) { const u = queue[queue.length - 1]!; u.onstart?.(); u.onend?.(); }
+  expect(ended).toBe(1);
+  expect(queue.length).toBeGreaterThan(1);
+  expect(queue.map((u) => u.text).join(' ')).toBe(long);
+  queue = [];
+  systemSpeech(() => 'Daniel', 40).speak({ text: long, lang: 'en', rate: 1 }, () => undefined, () => undefined);
+  expect(queue.map((u) => u.text)).toEqual([long]);
+});

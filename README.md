@@ -1,7 +1,7 @@
 # 🎧 Listen
 
 Listen to any text. Open a PDF or a text file, or paste text, and your browser reads it aloud in English or Russian.
-Free, no ads, no limits, no sign-in. Your files never leave your device.
+Free, no ads, no limits, no sign-in. Your files stay on your device.
 
 **Open it: https://daggerok.github.io/listen/**
 
@@ -20,8 +20,9 @@ Free, no ads, no limits, no sign-in. Your files never leave your device.
 Good to know
 - The voices are the ones of your device or browser. On a Mac or an iPhone, more and better voices can be added in
   the system settings (Accessibility, Spoken Content, System Voice, Manage Voices)
-- Voices marked 🌐 work online: the text goes to the company behind the voice (Google or Microsoft). Listen never
-  picks them by itself
+- Voices marked 🌐 work online: the sentence being read goes to the company behind the voice (Google or Microsoft).
+  In Chrome the default English voice is Google UK English Male (🌐); pick a voice without 🌐 in ⚙️ to keep
+  everything on your device
 - A phone stops these voices when its screen locks, so Listen keeps the screen on while it reads (⚙️ to turn off)
 - Contents, Index, References and similar parts of a book are skipped when the book is read through; tap a sentence
   there to read it anyway, or switch the part on in 📑 Contents
@@ -48,7 +49,8 @@ translation between English and Russian, more file types (EPUB, DOCX, FB2 and ot
 Полезно знать
 - Голоса берутся из твоего устройства или браузера. На Mac и iPhone голоса лучше можно добавить в настройках
   системы (Универсальный доступ, Устный контент, Голос системы, Управление голосами)
-- Голоса с 🌐 работают через интернет: текст уходит компании голоса (Google или Microsoft). Listen сам их не выбирает
+- Голоса с 🌐 работают через интернет: читаемое предложение уходит компании голоса (Google или Microsoft). В Chrome
+  английский голос по умолчанию Google UK English Male (🌐); выбери в ⚙️ голос без 🌐, чтобы всё оставалось на устройстве
 - Телефон глушит такие голоса, когда гаснет экран, поэтому Listen не даёт экрану погаснуть во время чтения
 - Содержание, указатель, литература и похожие части книги пропускаются при чтении подряд; их можно включить в 📑
 - Таблицы в PDF тоже пропускаются (⚙️ Пропускать таблицы, чтобы читать их)

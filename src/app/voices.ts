@@ -1,6 +1,8 @@
 /// <reference lib="esnext" />
 // Choice of a system voice (plan section 4.2). Voices with localService false (Chrome "Google ...", Edge "Online
-// (Natural)") send the text to their provider: never picked by themselves, listed apart with a warning (owner Q5)
+// (Natural)") send the text to their provider and are listed apart with a warning (owner Q5). Exception, owner
+// 2026-12-03 ("default voice this, i like it"): Chrome's Google UK English Male is the default English voice where
+// the browser has it; nothing else online is picked by itself
 import type { Lang } from '../doc/model';
 
 export type Voice = { voiceURI: string; name: string; lang: string; localService: boolean; default?: boolean };
@@ -21,10 +23,16 @@ export function voicesFor(voices: Voice[], lang: Lang): { local: Voice[]; online
   return { local: mine.filter((v) => v.localService), online: mine.filter((v) => !v.localService) };
 }
 
-/** The saved voice when it is still there, else a local voice of the language (US English and the system default first) */
+/** The owner's default voices by name, used when the browser has them and nothing is saved */
+export const PREFERRED: Record<'en' | 'ru', string[]> = { en: ['Google UK English Male'], ru: [] };
+
+/** The saved voice when it is still there, else the preferred one, else a local voice of the language (US English and
+ * the system default first) */
 export function pickVoice(voices: Voice[], lang: Lang, saved: string): Voice | null {
   const savedVoice = saved ? voices.find((v) => v.voiceURI === saved) : undefined;
   if (savedVoice) return savedVoice;
+  const preferred = PREFERRED[lang === 'ru' ? 'ru' : 'en'].map((n) => voices.find((v) => v.name === n)).find(Boolean);
+  if (preferred) return preferred;
   const { local } = voicesFor(voices, lang);
   const prefer = lang === 'ru' ? 'ru-RU' : 'en-US';
   return local.find((v) => normLang(v.lang) === prefer && v.default)

@@ -17,7 +17,7 @@ export const RU_PANELS: Record<string, string> = {
   'Voices of the system stop when a phone locks its screen.': 'Системные голоса замолкают, когда телефон блокирует экран.',
   'Keep the screen on while reading': 'Не гасить экран во время чтения',
   Privacy: 'Приватность',
-  'Files and text stay in this browser. No account, no ads, no tracking. Delete a text in 📚 Library.': 'Файлы и текст остаются в этом браузере. Без аккаунта, рекламы и слежки. Удалить текст можно в 📚 Библиотеке.',
+  'Files and text stay in this browser. No account, no ads, no tracking. Delete a text in 📚 Library. A voice marked 🌐 (in Chrome the English one by default) sends the sentence being read to Google or Microsoft; pick a voice without 🌐 to keep everything on this device.': 'Файлы и текст остаются в этом браузере. Без аккаунта, рекламы и слежки. Удалить текст можно в 📚 Библиотеке. Голос с 🌐 (в Chrome английский по умолчанию) отправляет читаемое предложение в Google или Microsoft; выбери голос без 🌐, чтобы всё оставалось на устройстве.',
   Tables: 'Таблицы',
   'Tables are hard to follow by ear; they stay on the page.': 'Таблицы трудно слушать; они остаются на странице.',
   'Skip tables': 'Пропускать таблицы',

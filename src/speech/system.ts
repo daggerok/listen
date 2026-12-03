@@ -13,6 +13,7 @@ import { createStore } from '../shared/store';
 import type { Lang } from '../doc/model';
 import type { SpeechPort, Utterance } from '../app/player';
 import type { Voice } from '../app/voices';
+import { toChunks } from '../app/chunks';
 
 export const speechSupported = (): boolean => typeof globalThis.speechSynthesis !== 'undefined' && typeof globalThis.SpeechSynthesisUtterance !== 'undefined';
 
@@ -38,6 +39,7 @@ export function loadVoices(): void {
 
 export const NO_START_MS = 6000;
 export const VOICES_WAIT_MS = 2000;
+export const ONLINE_MAX = 140;
 
 const busy = (): boolean => speechSynthesis.speaking || speechSynthesis.pending;
 
@@ -71,26 +73,37 @@ export function systemSpeech(voiceFor: (lang: Lang) => string | null, noStartMs 
     speechSynthesis.speak(utter);
   };
 
-  return {
-    speak(u: Utterance, done, fail) {
-      if (timer) { clearTimeout(timer); timer = null; }
-      quiet();
-      if (!speechSynthesis.getVoices().length) {
-        // Chrome fills the list about a second after the page opens; a voice chosen in Settings applies only once it
-        // is there, so the first sentence waits for it (VOICES_WAIT_MS at most, then the browser's default voice)
-        let waited = 0;
-        const later = () => {
-          timer = null;
-          if (readVoices() || waited >= VOICES_WAIT_MS) { now(u, done, fail); return; }
-          waited += 100;
-          timer = setTimeout(later, 100);
-        };
+  const one = (u: Utterance, done: () => void, fail: (error: string) => void) => {
+    if (timer) { clearTimeout(timer); timer = null; }
+    quiet();
+    if (!speechSynthesis.getVoices().length) {
+      // Chrome fills the list about a second after the page opens; a voice chosen in Settings applies only once it
+      // is there, so the first sentence waits for it (VOICES_WAIT_MS at most, then the browser's default voice)
+      let waited = 0;
+      const later = () => {
+        timer = null;
+        if (readVoices() || waited >= VOICES_WAIT_MS) { now(u, done, fail); return; }
+        waited += 100;
         timer = setTimeout(later, 100);
-        return;
-      }
-      if (!raw.length) readVoices();
-      if (!justCancelled) { now(u, done, fail); return; }
-      timer = setTimeout(() => { timer = null; now(u, done, fail); }, 0);
+      };
+      timer = setTimeout(later, 100);
+      return;
+    }
+    if (!raw.length) readVoices();
+    if (!justCancelled) { now(u, done, fail); return; }
+    timer = setTimeout(() => { timer = null; now(u, done, fail); }, 0);
+  };
+
+  return {
+    // an online voice (Chrome's Google voices) stops after about 15 s of one utterance without an end event, so a long
+    // chunk goes to it in parts of ONLINE_MAX characters
+    speak(u: Utterance, done, fail) {
+      const uri = u.text.length > ONLINE_MAX ? voiceFor(u.lang) : null;
+      const online = uri ? speechSynthesis.getVoices().find((v) => v.voiceURI === uri)?.localService === false : false;
+      const parts = online ? toChunks(u.text, ONLINE_MAX) : [u.text];
+      let i = 0;
+      const step = () => one({ ...u, text: parts[i] ?? '' }, () => { i += 1; if (i < parts.length) step(); else done(); }, fail);
+      step();
     },
     cancel() {
       if (timer) { clearTimeout(timer); timer = null; }
