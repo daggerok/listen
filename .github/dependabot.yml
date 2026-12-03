@@ -5,6 +5,10 @@ updates:
     schedule:
       interval: "monthly"
     open-pull-requests-limit: 10
+    ignore:
+      # 4.x does not load the Marian (Opus-MT) tokenizer: translation breaks. Stay on 3.x until a 4.x is checked
+      - dependency-name: "@huggingface/transformers"
+        versions: [">=4.0.0"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
