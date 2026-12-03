@@ -11,7 +11,7 @@ import { stepStates } from '../app/steps';
 import { pickVoice } from '../app/voices';
 import { extractFile, extractPasted, type Labels } from '../doc';
 import { ExtractError, type Extracted, type ExtractProblem, type Lang } from '../doc/model';
-import { loadVoices, speechSupported, systemSpeech, unlockSpeech, voices as voicesStore } from '../speech/system';
+import { loadVoices, speechSupported, systemSpeech, voices as voicesStore } from '../speech/system';
 import { keepAwake } from '../speech/wake-lock';
 import { HelpPanel } from './HelpPanel';
 import { OpenCard } from './OpenCard';
@@ -127,8 +127,8 @@ export function App() {
     return () => { window.removeEventListener('dragover', over); window.removeEventListener('drop', drop); };
   }, [openFile]);
 
-  const toggle = useCallback(() => { unlockSpeech(); setTestError(''); player?.toggle(); }, [player]);
-  const pick = useCallback((pos: Pos) => { unlockSpeech(); setTestError(''); setFollow(true); scrolledAt.current = 0; player?.seek(pos, true); }, [player]);
+  const toggle = useCallback(() => { setTestError(''); player?.toggle(); }, [player]);
+  const pick = useCallback((pos: Pos) => { setTestError(''); setFollow(true); scrolledAt.current = 0; player?.seek(pos, true); }, [player]);
 
   // Space plays and pauses, the arrows go one sentence back or forward; never while typing
   useEffect(() => {
@@ -143,7 +143,6 @@ export function App() {
 
   const test = (l: Lang) => {
     if (!speech) return;
-    unlockSpeech();
     player?.pause();
     speech.cancel();
     setTestError('');

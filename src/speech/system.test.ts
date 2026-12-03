@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 /// <reference lib="esnext" />
-// The system speech port over a stubbed speechSynthesis: the watchdog fails an utterance that never starts
-// (Chrome on macOS hung its engine for every site on 2026-12-03), and stays quiet for one that starts
+// The system speech port over a stubbed speechSynthesis. Chrome 158 on macOS hangs speech for the whole browser when
+// an utterance is cancelled before it starts (2026-12-03): cancel only while busy, never cancel an unstarted one
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { systemSpeech } from './system';
 
@@ -21,6 +21,8 @@ beforeEach(() => {
     speak(u: Utter) { queue.push(u); },
     cancel() { cancels += 1; const q = queue; queue = []; q.forEach((u) => u.onerror?.({ error: 'canceled' })); },
     getVoices: () => [],
+    get speaking() { return queue.length > 0; },
+    pending: false,
   };
 });
 afterEach(() => { g.speechSynthesis = saved.s; g.SpeechSynthesisUtterance = saved.u; });
@@ -28,14 +30,36 @@ afterEach(() => { g.speechSynthesis = saved.s; g.SpeechSynthesisUtterance = save
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const port = () => systemSpeech(() => null, 40);
 
-test('an utterance that never starts fails with no-start once and the engine is cancelled', async () => {
+test('an utterance that never starts fails with no-start once and is NOT cancelled (that hangs Chrome)', async () => {
   const errors: string[] = [];
   let done = 0;
   port().speak({ text: 'Hello.', lang: 'en', rate: 1 }, () => { done += 1; }, (e) => errors.push(e));
   await wait(80);
   expect(errors).toEqual(['no-start']);
   expect(done).toBe(0);
+  expect(cancels).toBe(0);
+  queue[0]?.onstart?.(); // it starts late: now it is cancelled, the page shows Paused
   expect(cancels).toBe(1);
+  expect(errors).toEqual(['no-start']);
+});
+
+test('speak with nothing cancelled goes out at once, inside the tap (iOS needs that, no unlock utterance)', () => {
+  port().speak({ text: 'Now.', lang: 'en', rate: 1 }, () => undefined, () => undefined);
+  expect(queue.map((u) => u.text)).toEqual(['Now.']);
+});
+
+test('cancel while idle does not touch the engine; after a real cancel the next speak waits one task', async () => {
+  const p = port();
+  p.cancel();
+  expect(cancels).toBe(0);
+  p.speak({ text: 'One.', lang: 'en', rate: 1 }, () => undefined, () => undefined);
+  queue[0]?.onstart?.();
+  p.cancel();
+  expect(cancels).toBe(1);
+  p.speak({ text: 'Two.', lang: 'en', rate: 1 }, () => undefined, () => undefined);
+  expect(queue.length).toBe(0);
+  await wait(5);
+  expect(queue.map((u) => u.text)).toEqual(['Two.']);
 });
 
 test('an utterance that starts is not failed by the watchdog, its end is reported once', async () => {
