@@ -9,8 +9,8 @@ export function SlidePanel({ id, open, title, onClose, children }: { id: string;
   return (
     <div id={id} className={`slide-wrap shrink-0 ${open ? 'open' : ''}`} inert={!open}>
       <div className="slide-inner">
-        <div className="pt-3">
-          <section aria-label={title} className="max-h-[70dvh] overflow-auto rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800"
+        <div className="pb-3">
+          <section aria-label={title} className="max-h-[70dvh] overflow-auto overscroll-contain rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800"
             onKeyDown={(e) => { if (e.key === 'Escape' && !e.defaultPrevented) close(); }}>
             <div className="panel-head">
               <h2 className="text-sm font-semibold">{title}</h2>

@@ -20,13 +20,16 @@ export const speechSupported = (): boolean => typeof globalThis.speechSynthesis 
 export const voices = createStore<Voice[]>([]);
 let raw: SpeechSynthesisVoice[] = [];
 
+/** Reads the browser's voices into `raw` and the store; true when there are some */
+function readVoices(): boolean {
+  raw = speechSynthesis.getVoices();
+  voices.set(raw.map((v) => ({ voiceURI: v.voiceURI, name: v.name, lang: v.lang, localService: v.localService, default: v.default })));
+  return raw.length > 0;
+}
+
 export function loadVoices(): void {
   if (!speechSupported()) return;
-  const read = () => {
-    raw = speechSynthesis.getVoices();
-    voices.set(raw.map((v) => ({ voiceURI: v.voiceURI, name: v.name, lang: v.lang, localService: v.localService, default: v.default })));
-    return raw.length > 0;
-  };
+  const read = readVoices;
   if (read()) return;
   speechSynthesis.addEventListener('voiceschanged', read);
   let tries = 0;
@@ -34,6 +37,7 @@ export function loadVoices(): void {
 }
 
 export const NO_START_MS = 6000;
+export const VOICES_WAIT_MS = 2000;
 
 const busy = (): boolean => speechSynthesis.speaking || speechSynthesis.pending;
 
@@ -71,6 +75,20 @@ export function systemSpeech(voiceFor: (lang: Lang) => string | null, noStartMs 
     speak(u: Utterance, done, fail) {
       if (timer) { clearTimeout(timer); timer = null; }
       quiet();
+      if (!speechSynthesis.getVoices().length) {
+        // Chrome fills the list about a second after the page opens; a voice chosen in Settings applies only once it
+        // is there, so the first sentence waits for it (VOICES_WAIT_MS at most, then the browser's default voice)
+        let waited = 0;
+        const later = () => {
+          timer = null;
+          if (readVoices() || waited >= VOICES_WAIT_MS) { now(u, done, fail); return; }
+          waited += 100;
+          timer = setTimeout(later, 100);
+        };
+        timer = setTimeout(later, 100);
+        return;
+      }
+      if (!raw.length) readVoices();
       if (!justCancelled) { now(u, done, fail); return; }
       timer = setTimeout(() => { timer = null; now(u, done, fail); }, 0);
     },

@@ -7,12 +7,14 @@ import { systemSpeech } from './system';
 
 type Utter = { text: string; lang: string; rate: number; voice: unknown; onstart?: () => void; onend?: () => void; onerror?: (e: { error: string }) => void };
 let queue: Utter[] = [];
+let voiceList: Array<{ voiceURI: string; name: string; lang: string; localService: boolean; default: boolean }> = [];
 let cancels = 0;
 const saved: Record<string, unknown> = {};
 const g = globalThis as unknown as Record<string, unknown>;
 
 beforeEach(() => {
   queue = [];
+  voiceList = [{ voiceURI: 'Samantha', name: 'Samantha', lang: 'en-US', localService: true, default: true }];
   cancels = 0;
   saved.s = g.speechSynthesis;
   saved.u = g.SpeechSynthesisUtterance;
@@ -20,7 +22,7 @@ beforeEach(() => {
   g.speechSynthesis = {
     speak(u: Utter) { queue.push(u); },
     cancel() { cancels += 1; const q = queue; queue = []; q.forEach((u) => u.onerror?.({ error: 'canceled' })); },
-    getVoices: () => [],
+    getVoices: () => voiceList,
     get speaking() { return queue.length > 0; },
     pending: false,
   };
@@ -100,4 +102,14 @@ test('the next utterance gets its own watchdog: the first started, the second ha
   queue[0]?.onend?.();
   await wait(80);
   expect(errors).toEqual(['two no-start']);
+});
+
+test('no voices yet (Chrome, first second): the first sentence waits for them, then uses the chosen voice', async () => {
+  voiceList = [];
+  const p = systemSpeech(() => 'Moira', 40);
+  p.speak({ text: 'Waits.', lang: 'en', rate: 1 }, () => undefined, () => undefined);
+  expect(queue.length).toBe(0);
+  voiceList = [{ voiceURI: 'Moira', name: 'Moira', lang: 'en-IE', localService: true, default: false }];
+  await wait(150);
+  expect(queue.map((u) => [u.text, (u.voice as { name?: string } | undefined)?.name, u.lang])).toEqual([['Waits.', 'Moira', 'en-IE']]);
 });
