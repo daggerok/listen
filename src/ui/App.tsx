@@ -20,7 +20,7 @@ import { Reader } from './Reader';
 import { SettingsPanel } from './SettingsPanel';
 import { SlidePanel } from './SlidePanel';
 import { Steps } from './Steps';
-import { problemText } from './messages';
+import { problemText, speechErrorText } from './messages';
 import { usePanel } from './usePanel';
 import { useStore } from './useStore';
 import { useTheme } from './useTheme';
@@ -60,6 +60,7 @@ export function App() {
   const [view, setView] = useState<'open' | 'read'>(() => (doc ? 'read' : 'open'));
   const [extracting, setExtracting] = useState<{ done: number; all: number } | null>(null);
   const [problem, setProblem] = useState<ExtractProblem | null>(null);
+  const [testError, setTestError] = useState('');
   const [started, setStarted] = useState(false);
 
   const reading = useMemo(() => (doc ? new Reading(doc, { equations: settingsRef.current.equations }) : null), [doc]);
@@ -125,8 +126,8 @@ export function App() {
     return () => { window.removeEventListener('dragover', over); window.removeEventListener('drop', drop); };
   }, [openFile]);
 
-  const toggle = useCallback(() => { unlockSpeech(); player?.toggle(); }, [player]);
-  const pick = useCallback((pos: Pos) => { unlockSpeech(); setFollow(true); scrolledAt.current = 0; player?.seek(pos, true); }, [player]);
+  const toggle = useCallback(() => { unlockSpeech(); setTestError(''); player?.toggle(); }, [player]);
+  const pick = useCallback((pos: Pos) => { unlockSpeech(); setTestError(''); setFollow(true); scrolledAt.current = 0; player?.seek(pos, true); }, [player]);
 
   // Space plays and pauses, the arrows go one sentence back or forward; never while typing
   useEffect(() => {
@@ -144,9 +145,13 @@ export function App() {
     unlockSpeech();
     player?.pause();
     speech.cancel();
-    speech.speak({ text: SAMPLE[l], lang: l, rate: settings.rate }, () => undefined, () => undefined);
+    setTestError('');
+    speech.speak({ text: SAMPLE[l], lang: l, rate: settings.rate }, () => undefined, (error) => {
+      if (error !== 'interrupted' && error !== 'canceled') setTestError(error);
+    });
   };
 
+  const voiceError = ps.error || testError;
   const steps = stepStates({ hasDoc: !!doc, extracting, failed: !!problem, playing: ps.status === 'playing', started });
   const chapters = reading?.doc.chapters ?? [];
   const reader = reading && view === 'read';
@@ -190,7 +195,7 @@ export function App() {
             {extracting.all ? t('Reading page {n} of {m}', { n: extracting.done, m: extracting.all }) : t('Opening the file')}
           </p>
         )}
-        {ps.error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-500/10 dark:text-red-200">{t('The voice stopped with an error: {error}. Press ▶ to try again.', { error: ps.error })}</p>}
+        {voiceError && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-500/10 dark:text-red-200">{speechErrorText(voiceError)}</p>}
 
         {(view === 'open' || !reading) && (
           <OpenCard onFile={(f) => { void openFile(f); }} onText={openText} busy={!!extracting} backTo={doc && view === 'open' ? doc.title : ''} onBack={() => setView('read')} />
