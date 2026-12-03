@@ -68,17 +68,28 @@ export async function documentToText(doc: PdfDoc, name: string, front: string, o
   if (!blocks.length) throw new ExtractError('empty');
   if (pictures) {
     const kept = keepBoxes(boxes, sizes);
-    const withPics = kept.map((b, i) => (b.length ? i + 1 : 0)).filter(Boolean);
+    // formula lines are cut in the same pass as the pictures of their page (one drawing per page)
+    const formulas = new Map<number, number[]>();
+    blocks.forEach((b, i) => { if (b.box && b.page) formulas.set(b.page, (formulas.get(b.page) ?? []).concat(i)); });
+    const withPics = kept.map((b, i) => (b.length || formulas.has(i + 1) ? i + 1 : 0)).filter(Boolean);
     const found: Array<{ page: number; top: number; fig: Figure }> = [];
     for (let i = 0; i < withPics.length; i += 1) {
       const n = withPics[i] ?? 0;
       const list = kept[n - 1] ?? [];
-      const figs = await pictures.cut(n, list).catch(() => []);
-      figs.forEach((fig, j) => { if (fig) found.push({ page: n, top: list[j]?.y2 ?? 0, fig }); });
+      const own = formulas.get(n) ?? [];
+      const all = list.concat(own.map((k) => blocks[k]?.box).filter((b): b is Box => !!b));
+      const figs = await pictures.cut(n, all).catch(() => []);
+      figs.forEach((fig, j) => {
+        if (!fig) return;
+        if (j < list.length) { found.push({ page: n, top: list[j]?.y2 ?? 0, fig }); return; }
+        const formula = blocks[own[j - list.length] ?? -1];
+        if (formula) formula.pic = { ...fig, em: Math.round((fig.w / body) * 100) / 100 };
+      });
       onProgress?.(i + 1, withPics.length, 'pictures');
     }
     placeFigures(blocks, found);
   }
+  blocks.forEach((b) => { delete b.box; });
   const info = ((await doc.getMetadata().catch(() => ({ info: undefined }))).info ?? {}) as { Title?: unknown };
   const metaTitle = typeof info.Title === 'string' ? info.Title.trim() : '';
   return {

@@ -26,7 +26,12 @@ const Chapter = memo(function Chapter({ reading, from, to }: { reading: Reading;
     const wait = pending ? { 'data-pending': '', 'aria-busy': true, title: t('Translating…') } : {};
     const dim = pending ? ' opacity-45' : '';
     if (block.kind === 'h') out.push(<h2 key={b} lang={langAttr} {...wait} className={`mb-[.6em] mt-[1.8em] font-sans text-[1.25em] font-bold leading-snug tracking-tight first:mt-0${dim}`}>{parts}</h2>);
-    else if (block.kind === 'equation') out.push(<p key={b} className="my-2 text-center font-mono text-[.8em] text-dim"><span data-s={`${b}:0`}>({block.text})</span></p>);
+    else if (block.kind === 'equation') {
+      // a formula as its picture from the page (owner 2026-12-03), its number beside it when the picture lacks it
+      const label = block.text && !(block.formula ?? '').includes(`(${block.text})`) ? `(${block.text})` : '';
+      if (block.pic) out.push(<div key={b} data-s={`${b}:0`} data-formula className="mx-auto my-3 flex w-fit max-w-full items-center justify-center gap-3 rounded-lg"><PdfFigure fig={block.pic} tight />{label && <span className="shrink-0 font-mono text-[.75em] text-dim">{label}</span>}</div>);
+      else out.push(<p key={b} className="my-2 whitespace-pre-line text-center font-mono text-[.8em] text-dim"><span data-s={`${b}:0`}>{block.formula ? `${block.formula}${label ? ' ' + label : ''}` : `(${block.text})`}</span></p>);
+    }
     else if (block.kind === 'table') out.push(<p key={b} lang={langAttr} {...wait} className={`mb-[1.1em] rounded-xl bg-sunk px-3 py-2 font-sans text-[.8em] text-dim${dim}`} data-table>{parts}</p>);
     else if (block.kind === 'caption') out.push(<p key={b} lang={langAttr} {...wait} className={`mb-[1.1em] text-[.85em] italic text-dim${dim}`}>{parts}</p>);
     else out.push(<p key={b} lang={langAttr} {...wait} className={`mb-[1.1em]${dim}`}>{parts}</p>);

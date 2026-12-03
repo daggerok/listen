@@ -23,6 +23,7 @@ test('a line with gaps wider than two font heights keeps its cells; a plain line
   const item = (str: string, x: number, w: number) => ({ str, transform: [1, 0, 0, 10, x, 500], width: w, height: 10 });
   const [row] = pageLines(toPdfItems([item('Strike', 50, 30), item('Delta', 150, 25), item('Put', 250, 15), item('price', 268, 25)]), 1);
   expect(row?.cells).toEqual(['Strike', 'Delta', 'Put price']);
+  expect(row?.spans).toEqual([[50, 30], [150, 25], [250, 43]]);
   expect(row?.text).toBe('Strike Delta Put price');
   const [plain] = pageLines(toPdfItems([item('Plain', 50, 25), item('words', 78, 25)]), 1);
   expect(plain?.cells).toBeUndefined();

@@ -34,7 +34,8 @@ export function speakable(text: string, lang: Lang): string {
   return s.replace(/\s+([,.;:!?])/g, '$1').replace(/,([.,;:!?])/g, '$1').replace(/\s+/g, ' ').trim();
 }
 
-/** The spoken line of an equation label "1.9" (owner Q7: say the number) */
+/** The spoken line of an equation label "1.9" (owner Q7: say the number); a formula without a number is "Formula." */
 export function equationLine(label: string, lang: Lang): string {
+  if (!label) return lang === 'ru' ? 'Формула.' : 'Formula.';
   return (lang === 'ru' ? 'Формула ' : 'Equation ') + label + '.';
 }
