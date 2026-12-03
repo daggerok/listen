@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en" translate="no">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="google" content="notranslate" />
+  <meta name="description" content="Listen to any text: open a PDF or a text file, or paste text, and your browser reads it aloud in English or Russian. Free, no ads, no limits, no sign-in. Your files never leave your device." />
+  <title>Listen</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <script id="theme-boot">
+    (function () {
+      var m = 'system';
+      try { var v = localStorage.getItem('listen-theme'); if (v === 'light' || v === 'dark' || v === 'system') m = v; } catch (e) {}
+      var sys = false;
+      try { sys = window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) {}
+      var dark = m === 'system' ? sys : m === 'dark';
+      document.documentElement.classList.toggle('dark', dark);
+      document.documentElement.dataset.themeMode = m;
+    })();
+  </script>
+  <link rel="stylesheet" href="./index.css" />
+</head>
+<body class="min-h-dvh bg-slate-50 text-slate-900 antialiased dark:bg-slate-900 dark:text-slate-100">
+  <div id="root"></div>
+  <script type="module" src="./main.tsx"></script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+/// <reference lib="esnext" />
+// What is read and in which order (pure): sentences per block, the next and previous position, skipped chapters,
+// progress and time left by characters (plan section 3)
+import type { Block, Chapter, Lang } from '../doc/model';
+import { blockLang } from './lang';
+import { splitSentences, type Segment } from './sentences';
+import { equationLine, speakable } from './speakable';
+
+export type Pos = { block: number; sent: number };
+export type ReadDoc = { title: string; lang: Lang; blocks: Block[]; chapters: Chapter[] };
+export type ReadOptions = { equations: 'say' | 'skip' };
+
+/** Index of the chapter a block belongs to (the last chapter starting at or before it), -1 without chapters */
+export function chapterOf(chapters: Chapter[], block: number): number {
+  let lo = 0;
+  let hi = chapters.length - 1;
+  let found = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if ((chapters[mid]?.start ?? 0) <= block) { found = mid; lo = mid + 1; } else hi = mid - 1;
+  }
+  return found;
+}
+
+/** Sentences of every block, split once per document and kept */
+export class Reading {
+  private cache = new Map<number, string[]>();
+  private prefix: number[];
+  constructor(readonly doc: ReadDoc, private opts: ReadOptions, private segment?: Segment) {
+    this.prefix = prefixChars(doc.blocks);
+  }
+
+  /** Characters before a position: whole blocks before it plus the sentences before it in its block */
+  private before(pos: Pos): number {
+    const inBlock = this.sentences(pos.block).slice(0, pos.sent).reduce((n, s) => n + s.length + 1, 0);
+    return (this.prefix[pos.block] ?? 0) + inBlock;
+  }
+
+  progress(pos: Pos): number {
+    return progressOf(this.prefix, pos, this.before(pos) - (this.prefix[pos.block] ?? 0));
+  }
+
+  secondsLeft(pos: Pos, rate: number): number {
+    return secondsLeft(this.prefix, pos, this.before(pos) - (this.prefix[pos.block] ?? 0), rate);
+  }
+
+  setOptions(opts: ReadOptions): void { this.opts = opts; }
+
+  langOf(block: number): Lang {
+    return blockLang(this.doc.blocks[block]?.text ?? '', this.doc.lang);
+  }
+
+  sentences(block: number): string[] {
+    const hit = this.cache.get(block);
+    if (hit) return hit;
+    const b = this.doc.blocks[block];
+    const out = !b ? [] : b.kind === 'equation' ? [b.text] : splitSentences(b.text, this.langOf(block), this.segment);
+    this.cache.set(block, out);
+    return out;
+  }
+
+  /** What the voice says for a sentence: equations as "Equation 1.9.", symbols as words */
+  spoken(pos: Pos): string {
+    const b = this.doc.blocks[pos.block];
+    const s = this.sentences(pos.block)[pos.sent] ?? '';
+    return b?.kind === 'equation' ? equationLine(s, this.langOf(pos.block)) : speakable(s, this.langOf(pos.block));
+  }
+
+  private readable(block: number): boolean {
+    const b = this.doc.blocks[block];
+    if (!b || (b.kind === 'equation' && this.opts.equations === 'skip')) return false;
+    return this.sentences(block).length > 0;
+  }
+
+  private skipped(block: number, from: number): boolean {
+    const c = chapterOf(this.doc.chapters, block);
+    // the chapter the listener is in is read even when it is a skipped one: they chose it
+    return c >= 0 && c !== chapterOf(this.doc.chapters, from) && !!this.doc.chapters[c]?.skip;
+  }
+
+  /** The next sentence to read after pos, past unreadable blocks and skipped chapters; null at the end */
+  next(pos: Pos): Pos | null {
+    if (pos.sent + 1 < this.sentences(pos.block).length) return { block: pos.block, sent: pos.sent + 1 };
+    for (let b = pos.block + 1; b < this.doc.blocks.length; b += 1) {
+      if (this.skipped(b, pos.block)) {
+        const c = chapterOf(this.doc.chapters, b);
+        const after = this.doc.chapters[c + 1];
+        if (!after) return null;
+        b = after.start - 1;
+        continue;
+      }
+      if (this.readable(b)) return { block: b, sent: 0 };
+    }
+    return null;
+  }
+
+  prev(pos: Pos): Pos | null {
+    if (pos.sent > 0) return { block: pos.block, sent: pos.sent - 1 };
+    for (let b = pos.block - 1; b >= 0; b -= 1) if (this.readable(b)) return { block: b, sent: this.sentences(b).length - 1 };
+    return null;
+  }
+
+  /** The first readable sentence at or after a block (a chapter start may be an empty or skipped block) */
+  firstFrom(block: number): Pos | null {
+    for (let b = Math.max(0, block); b < this.doc.blocks.length; b += 1) if (this.readable(b)) return { block: b, sent: 0 };
+    return null;
+  }
+
+  /** Where reading starts in a new document: the first chapter that is not skipped */
+  start(): Pos | null {
+    const first = this.doc.chapters.find((c) => !c.skip);
+    return this.firstFrom(first ? first.start : 0);
+  }
+}
+
+/** Characters before every block, for progress and time left by characters */
+export function prefixChars(blocks: Block[]): number[] {
+  const out = [0];
+  blocks.forEach((b, i) => out.push((out[i] ?? 0) + b.text.length));
+  return out;
+}
+
+export function progressOf(prefix: number[], pos: Pos, sentencesBefore: number): number {
+  const all = prefix[prefix.length - 1] ?? 0;
+  return all ? Math.min(1, ((prefix[pos.block] ?? 0) + sentencesBefore) / all) : 0;
+}
+
+/** Seconds left at a rate; cps = characters per second at rate 1 (about 15 for English speech) */
+export function secondsLeft(prefix: number[], pos: Pos, sentencesBefore: number, rate: number, cps = 15): number {
+  const all = prefix[prefix.length - 1] ?? 0;
+  const before = (prefix[pos.block] ?? 0) + sentencesBefore;
+  return Math.max(0, (all - before) / (cps * Math.max(0.5, rate)));
+}
+
+/** "1 h 05 min", "12 min", "under a minute" are built by the UI from these parts */
+export function hm(seconds: number): { h: number; m: number } {
+  const m = Math.round(seconds / 60);
+  return { h: Math.floor(m / 60), m: m % 60 };
+}

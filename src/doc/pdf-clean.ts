@@ -1,0 +1,139 @@
+/// <reference lib="esnext" />
+// Cleanup rules of PDF lines (pure, plan section 2): running headers, footers, page numbers and watermark lines go,
+// lines become paragraphs and headings, the outline becomes chapters
+import type { Block, Chapter } from './model';
+import type { Line } from './pdf-lines';
+import { joinLines, normalizeChars } from './text';
+
+const DOMAIN = /\b[\w-]+\.(com|org|net|ru|io|info|me|biz)\b/i;
+const EQUATION_LABEL = /^\(\d+(\.\d+)*\)$/;
+const CAPTION = /^(figure|fig\.|table|exhibit|рис\.|рисунок|таблица|табл\.)\s*\d/i;
+const SENTENCE_END = /[.!?…:"»”')\]]$/;
+// Unicode letter classes need the u flag; built with new RegExp because the owner's IDE checks files as ES5, where a
+// /.../u literal is an error (TS1501)
+const NOT_WORD = new RegExp('[^\\p{L}\\p{N}]+', 'gu');
+
+/** Text of a line with digits folded, so "Page 12" and "Page 13" count as one repeated line */
+const shape = (s: string) => s.toLowerCase().replace(/\d+/g, '#').replace(/\s+/g, ' ').trim();
+export const titleKey = (s: string) => s.toLowerCase().replace(NOT_WORD, ' ').trim();
+
+/**
+ * Removes running headers, footers, page numbers and watermark lines. A line goes when it is not taller than the body
+ * text, is not an outline title (real headings like "Notes" repeat too) and either is a bare page number in the top or
+ * bottom band, or repeats on at least max(4, 2% of pages) pages AND sits in the top or bottom 8% band or looks like a
+ * domain name (a watermark)
+ */
+export function dropRepeated(pages: Line[][], heights: number[], body: number, protect: Set<string>): Line[][] {
+  const seen = new Map<string, number>();
+  pages.forEach((lines) => {
+    const once = new Set<string>();
+    lines.forEach((l) => once.add(shape(l.text)));
+    once.forEach((k) => seen.set(k, (seen.get(k) ?? 0) + 1));
+  });
+  const min = Math.max(4, Math.ceil(pages.length * 0.02));
+  return pages.map((lines, i) => {
+    const height = heights[i] ?? 792;
+    return lines.filter((l) => {
+      if (l.h > body * 1.05 || protect.has(titleKey(l.text))) return true;
+      const band = l.y > height * 0.92 || l.y < height * 0.08;
+      if (band && /^[\divxlc\s.\-–—]+$/i.test(l.text) && l.text.length <= 12) return false;
+      const repeated = (seen.get(shape(l.text)) ?? 0) >= min;
+      return !(repeated && (band || DOMAIN.test(l.text)));
+    });
+  });
+}
+
+function median(xs: number[]): number {
+  if (!xs.length) return 0;
+  const s = xs.slice().sort((a, b) => a - b);
+  return s[Math.floor(s.length / 2)] ?? 0;
+}
+
+/**
+ * Lines of all pages -> blocks. A new paragraph starts where the gap to the line above is over 1.25 x the usual gap
+ * of the page, or the font changes between body and heading size; a paragraph goes on across a page break when its
+ * last line does not end a sentence. A line at least 1.25 x the body height is a heading (consecutive heading lines
+ * join); a lone "(1.9)" is an equation label; "Figure 1.2 ..." a caption
+ */
+export function toBlocks(pages: Line[][], body: number): Block[] {
+  const blocks: Block[] = [];
+  let open: Block | null = null; // the paragraph that may go on
+  const close = () => { open = null; };
+  pages.forEach((lines) => {
+    const gaps: number[] = [];
+    for (let i = 1; i < lines.length; i += 1) {
+      const a = lines[i - 1];
+      const b = lines[i];
+      if (a && b && Math.abs(a.h - body) < 1 && Math.abs(b.h - body) < 1) gaps.push(a.y - b.y);
+    }
+    const usual = median(gaps.filter((g) => g > 0)) || body * 1.2;
+    lines.forEach((line, i) => {
+      const text = normalizeChars(line.text);
+      if (!text) return;
+      const prev = i > 0 ? lines[i - 1] : undefined;
+      const heading = line.h >= body * 1.25;
+      if (EQUATION_LABEL.test(text)) {
+        blocks.push({ kind: 'equation', text: text.slice(1, -1), page: line.page, y: line.y });
+        return; // an equation label sits inside a paragraph: the paragraph goes on after it
+      }
+      const last: Block | null = open;
+      if (heading) {
+        if (last && last.kind === 'h' && prev && prev.h >= body * 1.25) { last.text = joinLines(last.text, text); return; }
+        open = { kind: 'h', text, page: line.page, y: line.y };
+        blocks.push(open);
+        return;
+      }
+      const gap = prev ? prev.y - line.y : 0;
+      const newPara = !last || last.kind !== 'p'
+        || (prev ? gap > usual * 1.25 || prev.h >= body * 1.25 : SENTENCE_END.test(last.text));
+      if (newPara || CAPTION.test(text)) {
+        open = { kind: CAPTION.test(text) ? 'caption' : 'p', text, page: line.page, y: line.y };
+        blocks.push(open);
+        if (open.kind === 'caption') close();
+        return;
+      }
+      last.text = joinLines(last.text, text);
+    });
+    const tail: Block | null = open;
+    if (tail && tail.kind === 'h') close();
+  });
+  return blocks;
+}
+
+export type OutlineEntry = { title: string; page: number; y: number | null; level: 1 | 2 };
+
+const SKIP_TITLES = /^(contents|table of contents|index|subject index|references|bibliography|glossary|copyright|about the author|about the publisher|license agreement|end user license agreement|eula|acknowledg(e)?ments|содержание|оглавление|указатель|предметный указатель|литература|список литературы|библиография|глоссарий|благодарности)$/;
+
+/** Chapters nobody wants read aloud by default (owner Q6 of 2026-12-02: skipped with a switch) */
+export function skipByTitle(title: string): boolean {
+  return SKIP_TITLES.test(titleKey(title)) || /\b(license agreement|copyright)\b/i.test(title);
+}
+
+/**
+ * Outline entries (already resolved to a page and a y) -> chapters: each starts at the first block on its page at or
+ * below its y (blocks carry page and y). Pages before the first entry become a skipped front part
+ */
+export function chaptersFromOutline(entries: OutlineEntry[], blocks: Block[], front: string): Chapter[] {
+  const out: Chapter[] = [];
+  entries.forEach((e) => {
+    let start = blocks.findIndex((b) => (b.page ?? 0) > e.page || ((b.page ?? 0) === e.page && (e.y === null || (b.y ?? 0) <= e.y + 2)));
+    if (start < 0) return;
+    // the heading block that carries the entry's own title is the start, when it sits right there
+    const key = titleKey(e.title);
+    for (let i = start; i < Math.min(blocks.length, start + 3); i += 1) {
+      if (titleKey(blocks[i]?.text ?? '').startsWith(key.slice(0, 20)) && key) { start = i; break; }
+    }
+    if (out.some((c) => c.start === start && c.level <= e.level)) return;
+    out.push({ title: e.title.trim(), start, level: e.level, skip: skipByTitle(e.title) });
+  });
+  out.sort((a, b) => a.start - b.start);
+  if (out.length && (out[0]?.start ?? 0) > 0) out.unshift({ title: front, start: 0, level: 1, skip: true });
+  return out;
+}
+
+/** A scan: most pages have no text layer */
+export function looksScanned(charsPerPage: number[]): boolean {
+  if (!charsPerPage.length) return false;
+  const empty = charsPerPage.filter((n) => n < 20).length;
+  return empty / charsPerPage.length > 0.8;
+}

@@ -1,0 +1,29 @@
+/// <reference lib="esnext" />
+import { t } from '../app/i18n';
+import { voicesFor, type Voice } from '../app/voices';
+import type { Lang } from '../doc/model';
+
+// The voice of one language: Automatic, the voices on this device, and apart the online ones that send the text to
+// their provider (owner Q5: listed with a warning, never picked by themselves)
+export function VoiceSelect({ lang, voices, value, onChange, onTest }: { lang: Lang; voices: Voice[]; value: string; onChange: (uri: string) => void; onTest: () => void }) {
+  const { local, online } = voicesFor(voices, lang);
+  const none = !local.length && !online.length;
+  return (
+    <div className="flex items-center gap-2">
+      <select className="inp" value={value} onChange={(e) => onChange(e.target.value)} disabled={none} aria-label={lang === 'ru' ? t('Russian voice') : t('English voice')}>
+        <option value="">{none ? t('No voice for this language in this browser') : t('Automatic')}</option>
+        {local.length > 0 && (
+          <optgroup label={t('On this device')}>
+            {local.map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name} ({v.lang})</option>)}
+          </optgroup>
+        )}
+        {online.length > 0 && (
+          <optgroup label={t('Online: the text is sent to the voice provider')}>
+            {online.map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name} ({v.lang}) 🌐</option>)}
+          </optgroup>
+        )}
+      </select>
+      <button type="button" className="btn sm" onClick={onTest} disabled={none} title={t('Listen to this voice')} aria-label={t('Listen to this voice')}>▶</button>
+    </div>
+  );
+}
