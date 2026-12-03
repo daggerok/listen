@@ -69,7 +69,10 @@ function median(xs: number[]): number {
  * Lines of all pages -> blocks. A new paragraph starts where the gap to the line above is over 1.25 x the usual gap
  * of the page, or the font changes between body and heading size; a paragraph goes on across a page break when its
  * last line does not end a sentence. A line at least 1.25 x the body height is a heading (consecutive heading lines
- * join); a lone "(1.9)" is an equation label; "Figure 1.2 ..." a caption; 3 or more rows of short cells a table
+ * join); a lone "(1.9)" is an equation label; "Figure 1.2 ..." a caption; 3 or more rows of short cells a table.
+ * A caption goes on over its next lines while they keep its spacing and, set in a font other than the body's, its font
+ * height, or, in the body font, until it ends a sentence (owner 2026-12-03: "Figure 1.7 ... of the particle" lost its
+ * "over 1,000 steps." to the next paragraph)
  */
 export function toBlocks(pages: Line[][], body: number): Block[] {
   const blocks: Block[] = [];
@@ -111,18 +114,21 @@ export function toBlocks(pages: Line[][], body: number): Block[] {
         return;
       }
       const gap = prev ? prev.y - line.y : 0;
+      if (last && last.kind === 'caption' && prev && gap <= usual * 1.25 && !CAPTION.test(text)) {
+        const ownFont = Math.abs(prev.h - body) >= 0.5;
+        if (ownFont ? Math.abs(line.h - prev.h) < 0.5 : !SENTENCE_END.test(last.text)) { last.text = joinLines(last.text, text); return; }
+      }
       const newPara = !last || last.kind !== 'p'
         || (prev ? gap > usual * 1.25 || prev.h >= body * 1.25 : SENTENCE_END.test(last.text));
       if (newPara || CAPTION.test(text)) {
         open = { kind: CAPTION.test(text) ? 'caption' : 'p', text, page: line.page, y: line.y };
         blocks.push(open);
-        if (open.kind === 'caption') close();
         return;
       }
       last.text = joinLines(last.text, text);
     });
     const tail: Block | null = open;
-    if (tail && tail.kind === 'h') close();
+    if (tail && (tail.kind === 'h' || tail.kind === 'caption')) close();
   });
   return blocks;
 }

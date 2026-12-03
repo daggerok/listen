@@ -5,7 +5,10 @@ export type Lang = 'en' | 'ru' | 'other';
 export type BlockKind = 'p' | 'h' | 'caption' | 'equation' | 'table';
 /** page and y (baseline of the first line, PDF units) only for PDF blocks: they place outline chapters and the page
  * jump. A table is one block, rows joined by ". " and cells by ", "; skipped by default (owner Q7) */
-export type Block = { kind: BlockKind; text: string; page?: number; y?: number };
+/** A picture cut out of a PDF page (JPEG), w and h in CSS pixels at 1x */
+export type Figure = { img: Blob; w: number; h: number };
+/** figs: pictures shown in front of the block, figsAfter: after it (pictures at the very end); never read aloud */
+export type Block = { kind: BlockKind; text: string; page?: number; y?: number; figs?: Figure[]; figsAfter?: Figure[] };
 /** start = index of the first block; skip = not read aloud unless switched on (Contents, Index, ...) */
 export type Chapter = { title: string; start: number; level: 1 | 2; skip: boolean };
 

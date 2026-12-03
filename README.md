@@ -35,6 +35,8 @@ Good to know
 - Contents, Index, References and similar parts of a book are skipped when the book is read through; tap a sentence
   there to read it anyway, or switch the part on in 📑 Contents
 - Tables in a PDF are skipped too (⚙️ Skip tables to read them)
+- Pictures of a PDF are shown in their places and are not read aloud; a book opened before pictures came gets them
+  when you open its file again, with your place and translation kept
 - A PDF made of page pictures (a scan) cannot be read yet
 - No sound and a message that the voice did not start: Chrome on a Mac sometimes hangs its voice for every site.
   Quit Chrome completely (⌘Q), open it again and press ▶, or open the page in Safari
@@ -70,6 +72,8 @@ translation between English and Russian, more file types (EPUB, DOCX, FB2 and ot
 - Телефон глушит такие голоса, когда гаснет экран, поэтому Listen не даёт экрану погаснуть во время чтения
 - Содержание, указатель, литература и похожие части книги пропускаются при чтении подряд; их можно включить в 📑
 - Таблицы в PDF тоже пропускаются (⚙️ Пропускать таблицы, чтобы читать их)
+- Картинки PDF видны на своих местах и не читаются вслух; книга, открытая до появления картинок, получает их,
+  когда снова откроешь её файл, место и перевод сохраняются
 - PDF из картинок страниц (скан) пока прочитать нельзя
 - Нет звука и сообщение, что голос не начал читать: Chrome на Mac иногда зависает с голосом сразу для всех сайтов.
   Закрой Chrome полностью (⌘Q), открой снова и нажми ▶ или открой страницу в Safari
@@ -86,7 +90,7 @@ bun run models       # once: the translation models into models/ (about 220 MB, 
 bun run build        # dist/, with the pdf.js worker, the translation worker and a Content-Security-Policy
 ```
 
-- `src/doc` turns files into blocks and chapters (`pdf-doc.ts`, `pdf-clean.ts`, `text.ts`), `src/app` holds the
+- `src/doc` turns files into blocks and chapters (`pdf-doc.ts`, `pdf-clean.ts`, `pdf-images.ts`, `text.ts`), `src/app` holds the
   pure rules (sentences, the spoken form, voices, the player), `src/speech` the browser speech, `src/ui` the components
 - A real book can be checked locally, it prints counts only: `BOOK=/absolute/path/book.pdf bun test src/doc/book.test.ts`
 - Translation: `src/engine` (Opus-MT through transformers.js in a worker built by `scripts/engine.ts`, models of

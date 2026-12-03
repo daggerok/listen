@@ -1,14 +1,18 @@
 /// <reference lib="esnext" />
 // A loaded PDF -> blocks and chapters (no browser globals, so the local book check can run it under Bun):
 // pdf-lines.ts groups items into lines, pdf-clean.ts cleans them up, the outline becomes chapters
-import { ExtractError, type Extracted } from './model';
+import { ExtractError, type Extracted, type Figure } from './model';
+import { keepBoxes, placeFigures, type Box } from './pdf-images';
 import { bodyHeight, pageLines, toPdfItems, type Line } from './pdf-lines';
 import { chaptersFromOutline, dropRepeated, looksScanned, titleKey, toBlocks, type OutlineEntry } from './pdf-clean';
 
+export type PdfPage = { getViewport(o: { scale: number }): { width: number; height: number }; getTextContent(): Promise<{ items: unknown[] }> };
+/** The browser side of pictures (src/doc/pdf.ts): where a page draws images, and the kept boxes cut out of a page */
+export type Pictures = { boxes(page: PdfPage): Promise<Box[]>; cut(n: number, boxes: Box[]): Promise<Array<Figure | null>> };
 type OutlineNode = { title: string; dest: unknown; items?: OutlineNode[] };
 export type PdfDoc = {
   numPages: number;
-  getPage(n: number): Promise<{ getViewport(o: { scale: number }): { height: number }; getTextContent(): Promise<{ items: unknown[] }> }>;
+  getPage(n: number): Promise<PdfPage>;
   getOutline(): Promise<OutlineNode[] | null>;
   getDestination(name: string): Promise<unknown[] | null>;
   getPageIndex(ref: unknown): Promise<number>;
@@ -37,15 +41,23 @@ async function resolveOutline(doc: PdfDoc): Promise<OutlineEntry[]> {
   return out;
 }
 
-/** A loaded pdf.js document -> blocks and chapters; progress: (pages done, pages) while the text is read */
-export async function documentToText(doc: PdfDoc, name: string, front: string, onProgress?: (done: number, all: number) => void): Promise<Omit<Extracted, 'lang'>> {
+export type Progress = (done: number, all: number, step: 'text' | 'pictures') => void;
+
+/** A loaded pdf.js document -> blocks and chapters; progress: (pages done, pages, step) while the text is read and
+ * then while the pictures are cut out (only pages that have some) */
+export async function documentToText(doc: PdfDoc, name: string, front: string, onProgress?: Progress, pictures?: Pictures): Promise<Omit<Extracted, 'lang'>> {
   const pages: Line[][] = [];
   const heights: number[] = [];
+  const sizes: Array<[number, number]> = [];
+  const boxes: Box[][] = [];
   for (let n = 1; n <= doc.numPages; n += 1) {
     const page = await doc.getPage(n);
-    heights.push(page.getViewport({ scale: 1 }).height);
+    const vp = page.getViewport({ scale: 1 });
+    heights.push(vp.height);
+    sizes.push([vp.width, vp.height]);
     pages.push(pageLines(toPdfItems((await page.getTextContent()).items), n));
-    onProgress?.(n, doc.numPages);
+    boxes.push(pictures ? await pictures.boxes(page).catch(() => []) : []);
+    onProgress?.(n, doc.numPages, 'text');
   }
   if (looksScanned(pages.map((p) => p.reduce((s, l) => s + l.text.length, 0)))) throw new ExtractError('scanned');
   const all: Line[] = [];
@@ -54,6 +66,19 @@ export async function documentToText(doc: PdfDoc, name: string, front: string, o
   const entries = await resolveOutline(doc);
   const blocks = toBlocks(dropRepeated(pages, heights, body, new Set(entries.map((e) => titleKey(e.title)))), body);
   if (!blocks.length) throw new ExtractError('empty');
+  if (pictures) {
+    const kept = keepBoxes(boxes, sizes);
+    const withPics = kept.map((b, i) => (b.length ? i + 1 : 0)).filter(Boolean);
+    const found: Array<{ page: number; top: number; fig: Figure }> = [];
+    for (let i = 0; i < withPics.length; i += 1) {
+      const n = withPics[i] ?? 0;
+      const list = kept[n - 1] ?? [];
+      const figs = await pictures.cut(n, list).catch(() => []);
+      figs.forEach((fig, j) => { if (fig) found.push({ page: n, top: list[j]?.y2 ?? 0, fig }); });
+      onProgress?.(i + 1, withPics.length, 'pictures');
+    }
+    placeFigures(blocks, found);
+  }
   const info = ((await doc.getMetadata().catch(() => ({ info: undefined }))).info ?? {}) as { Title?: unknown };
   const metaTitle = typeof info.Title === 'string' ? info.Title.trim() : '';
   return {
