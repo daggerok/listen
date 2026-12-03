@@ -27,3 +27,15 @@ test('staleBlocks: kept paragraphs whose terms changed; plain ones and the untra
   expect(staleBlocks(blocks, fresh, [])).toEqual([0]);
   expect(clearBlocks(fresh, [0])).toEqual({ v: 2, texts: [null, 'Строка.', null, null], keys: [null, '', null, null] });
 });
+
+test('putTerm, dropTerm, putFix, dropFix: the book\'s own entries', async () => {
+  const { putTerm, dropTerm, putFix, dropFix } = await import('./book-words');
+  const a = putTerm(NO_WORDS, { en: 'call', one: 'колл' });
+  const b = putTerm(a, { en: 'calls', one: 'кол', many: 'колЫ' }, 'call');
+  expect(b.terms).toEqual([{ en: 'calls', one: 'кол', many: 'колЫ' }]);
+  expect(putTerm(b, { en: 'put', one: 'пут' }).terms.length).toBe(2);
+  expect(dropTerm(b, 'CALLS').terms).toEqual([]);
+  const f = putFix(NO_WORDS, { en: 'option', wrong: 'вариант', right: 'опцион' });
+  expect(putFix(f, { wrong: 'x', right: 'y' }, 0).fixes).toEqual([{ wrong: 'x', right: 'y' }]);
+  expect(dropFix(f, 0).fixes).toEqual([]);
+});

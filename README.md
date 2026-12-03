@@ -27,7 +27,9 @@ Free, no ads, no limits, no sign-in. Your files stay on your device.
    **Translate again** under the switch clears it and translates from your place. It is a machine translation
    (Opus-MT) and can be wrong. **📖 Words** under the switch keeps the terms of a book in the translation: turn on
    **Finance: options** and options stay опционы, calls stay коллы; **Apply** translates again the paragraphs made
-   before
+   before. **My words** adds your own term (English, the Russian word, the plural if it is unusual; a capital letter
+   marks the stress). **Replace in the translation** fixes a wrong word in every case at once (звонки -> коллы),
+   only in paragraphs whose English has the word you name
 
 Good to know
 - The voices are the ones of your device or browser. On a Mac or an iPhone, more and better voices can be added in
@@ -72,7 +74,9 @@ translation between English and Russian, more file types (EPUB, DOCX, FB2 and ot
    **Перевести заново** под переключателем удаляет его и переводит снова с места чтения. Это машинный перевод
    (Opus-MT), в нём бывают ошибки. **📖 Слова** под переключателем сохраняют термины книги в переводе: включи
    **Финансы: опционы**, и options останутся опционами, calls - коллами; **Применить** переведёт заново абзацы,
-   переведённые раньше
+   переведённые раньше. **Мои слова** добавляют свой термин (английский, русское слово, множественное число, если
+   оно необычное; заглавная буква отмечает ударение). **Замены в переводе** исправляют неверное слово сразу во всех
+   падежах (звонки -> коллы) и только в абзацах, где в английском есть указанное слово
 
 Полезно знать
 - Голоса берутся из твоего устройства или браузера. На Mac и iPhone голоса лучше можно добавить в настройках

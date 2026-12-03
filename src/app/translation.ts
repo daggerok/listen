@@ -26,7 +26,7 @@ export function readStored(v: unknown): StoredTexts {
 }
 /** Job options: keys kept so far, the key of a block as it is translated now, and how a kept text is shown (the
  * listener's words put in, src/app/words) */
-export type JobOptions = { keys?: Array<string | null>; keyOf?: (block: number) => string; show?: (text: string) => string };
+export type JobOptions = { keys?: Array<string | null>; keyOf?: (block: number) => string; show?: (text: string, block: number) => string };
 
 /** What gets translated: every block with text except equations (they are read as "Equation 1.9" in any language) */
 export const translatable = (b: Block): boolean => b.kind !== 'equation' && b.text.trim() !== '';
@@ -51,13 +51,13 @@ export function cleanTranslation(text: string, lang: Lang): string {
 export const translationKey = (docId: string, pair: Pair): string => `${docId}:${pair}`;
 
 /** The translated document as far as it goes, and the blocks still to translate */
-export function translatedReading(doc: ReadDoc, pair: Pair, texts: Texts, opts: ReadOptions, show: (text: string) => string = (x) => x): Reading {
+export function translatedReading(doc: ReadDoc, pair: Pair, texts: Texts, opts: ReadOptions, show: (text: string, block: number) => string = (x) => x): Reading {
   const reading = new Reading({ ...doc, lang: targetOf(pair), blocks: doc.blocks.slice(), chapters: doc.chapters.slice() }, opts);
   const pending: number[] = [];
   doc.blocks.forEach((b, i) => {
     const tr = texts[i];
     if (!translatable(b)) return;
-    if (typeof tr === 'string') reading.fill(i, cleanTranslation(show(tr), targetOf(pair))); else pending.push(i);
+    if (typeof tr === 'string') reading.fill(i, cleanTranslation(show(tr, i), targetOf(pair))); else pending.push(i);
   });
   reading.pend(pending);
   return reading;
@@ -89,10 +89,12 @@ export class TranslationJob {
     void this.loop(this.run);
   }
 
-  stop(): void {
+  /** Stops the loop, writes what is not saved yet and gives back every kept text, this session's paragraphs too */
+  stop(): StoredTexts {
     this.run += 1;
     if (this.state.get().running) this.state.set((s) => ({ ...s, running: false }));
     if (this.unsaved) { this.unsaved = 0; this.save(this.texts.slice(), this.keys.slice()); }
+    return { v: 2, texts: this.texts.slice(), keys: this.keys.slice() };
   }
 
   /** The next pending block at or after the cursor, then from the start; -1 when all are done */
@@ -127,7 +129,7 @@ export class TranslationJob {
       const text = out.map((x) => x.trim()).filter(Boolean).join(' ');
       this.texts[b] = text;
       this.keys[b] = this.opts.keyOf ? this.opts.keyOf(b) : null;
-      this.target.fill(b, cleanTranslation(this.opts.show ? this.opts.show(text) : text, targetOf(this.pair)));
+      this.target.fill(b, cleanTranslation(this.opts.show ? this.opts.show(text, b) : text, targetOf(this.pair)));
       if (this.cursor === at) this.cursor = b + 1;
       this.unsaved += 1;
       if (this.unsaved >= this.every) { this.unsaved = 0; this.save(this.texts.slice(), this.keys.slice()); }

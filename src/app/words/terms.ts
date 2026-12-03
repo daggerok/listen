@@ -113,6 +113,11 @@ export function termForm(term: Term, slot: number): string {
   return stressOf(plural && term.many ? term.many : term.one).plain;
 }
 
+/** How the app will say a term in other cases, for the form under it: "нет коллов, к коллам, с коллами" */
+export function previewForms(term: Term): string {
+  return `нет ${termForm(term, 7)}, к ${termForm(term, 8)}, с ${termForm(term, 10)}`;
+}
+
 /** Markers -> the listener's words in their forms; a marker of a term no longer in the list shows the English word */
 export function render(stored: string, terms: Term[]): string {
   if (stored.indexOf('⟦') < 0) return stored;
