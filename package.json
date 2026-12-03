@@ -18,7 +18,8 @@
     "logs": "pm2 logs",
     "stop": "pm2 kill",
     "test": "bun test",
-    "worker": "bun scripts/copy-worker.ts"
+    "worker": "bun scripts/copy-worker.ts && bun scripts/engine.ts",
+    "models": "bun scripts/fetch-models.ts"
   },
   "author": "Maksim Kostromin / GitHub: daggerok",
   "license": "MIT",
@@ -28,6 +29,7 @@
     }
   },
   "dependencies": {
+    "@huggingface/transformers": "3.8.1",
     "pdfjs-dist": "6.5.438",
     "react": "19.3.1",
     "react-dom": "19.3.1"

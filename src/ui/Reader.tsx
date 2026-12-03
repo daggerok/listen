@@ -6,11 +6,16 @@ import type { Pos, Reading } from '../app/reading';
 // The text of one chapter with every sentence clickable (plan section 7). Only the chapter in view is rendered
 // (the largest chapter of the example book is about 700 sentences); the highlight class moves without a re-render
 
-const Chapter = memo(function Chapter({ reading, from, to }: { reading: Reading; from: number; to: number }) {
+// version: how many blocks are translated, so a translated block shows up as it arrives
+const Chapter = memo(function Chapter({ reading, from, to }: { reading: Reading; from: number; to: number; version: number }) {
   const out = [];
   for (let b = from; b < to; b += 1) {
     const block = reading.doc.blocks[b];
     if (!block) continue;
+    if (reading.isPending(b)) {
+      out.push(<p key={b} className="mb-4 font-sans text-[.85em] italic text-slate-400 dark:text-slate-500" data-pending><span data-s={`${b}:0`}>{t('Translating…')}</span></p>);
+      continue;
+    }
     const parts = reading.sentences(b).map((s, i) => (
       <span key={i} data-s={`${b}:${i}`}>{s}{' '}</span>
     ));
@@ -25,8 +30,8 @@ const Chapter = memo(function Chapter({ reading, from, to }: { reading: Reading;
   return <>{out}</>;
 });
 
-export function Reader({ reading, chapter, pos, follow, onPick, onUserScroll, textSize }: {
-  reading: Reading; chapter: number; pos: Pos; follow: boolean; onPick: (pos: Pos) => void; onUserScroll: () => void; textSize: number;
+export function Reader({ reading, version, chapter, pos, follow, onPick, onUserScroll, textSize }: {
+  reading: Reading; version: number; chapter: number; pos: Pos; follow: boolean; onPick: (pos: Pos) => void; onUserScroll: () => void; textSize: number;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const chapters = reading.doc.chapters;
@@ -44,7 +49,7 @@ export function Reader({ reading, chapter, pos, follow, onPick, onUserScroll, te
       const reduce = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       cur.scrollIntoView?.({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
     }
-  }, [pos.block, pos.sent, chapter, follow]);
+  }, [pos.block, pos.sent, chapter, follow, version]);
 
   return (
     <article ref={root} className="reader w-full font-serif leading-relaxed" style={{ ['--text-scale' as string]: textSize / 100 }}
@@ -61,7 +66,7 @@ export function Reader({ reading, chapter, pos, follow, onPick, onUserScroll, te
           {t('This part is skipped when the book is read through. Tap a sentence to read it anyway.')}
         </p>
       )}
-      <Chapter reading={reading} from={from} to={to} />
+      <Chapter reading={reading} from={from} to={to} version={version} />
     </article>
   );
 }

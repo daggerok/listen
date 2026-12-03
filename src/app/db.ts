@@ -1,14 +1,17 @@
 /// <reference lib="esnext" />
 // IndexedDB listen-db v1 behind the LibraryStore port (plan section 8). Every name is here and starts with listen:
-// listen-meta holds the small records of the list, listen-docs the texts. Thin on purpose: the rules are in
+// listen-meta holds the small records of the list, listen-docs the texts, listen-translations (v2) the machine
+// translations by `<doc id>:<pair>`. Thin on purpose: the rules are in
 // library.ts and tested there; null when the browser refuses IndexedDB (the app then keeps documents in memory)
 import type { Extracted } from '../doc/model';
 import type { DocMeta, LibraryStore } from './library';
+import type { Texts } from './translation';
 
 export const DB_NAME = 'listen-db';
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 export const META = 'listen-meta';
 export const DOCS = 'listen-docs';
+export const TRANSLATIONS = 'listen-translations';
 
 const done = <T>(r: IDBRequest<T>): Promise<T> => new Promise((ok, fail) => { r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); });
 const committed = (tx: IDBTransaction): Promise<void> => new Promise((ok, fail) => { tx.oncomplete = () => ok(); tx.onerror = () => fail(tx.error); tx.onabort = () => fail(tx.error); });
@@ -22,6 +25,7 @@ export async function idbStore(): Promise<LibraryStore | null> {
       const d = req.result;
       if (!d.objectStoreNames.contains(META)) d.createObjectStore(META, { keyPath: 'id' });
       if (!d.objectStoreNames.contains(DOCS)) d.createObjectStore(DOCS);
+      if (!d.objectStoreNames.contains(TRANSLATIONS)) d.createObjectStore(TRANSLATIONS);
     };
     db = await done(req);
   } catch {
@@ -42,9 +46,17 @@ export async function idbStore(): Promise<LibraryStore | null> {
       await committed(tx);
     },
     async remove(id) {
-      const tx = db.transaction([META, DOCS], 'readwrite');
+      const tx = db.transaction([META, DOCS, TRANSLATIONS], 'readwrite');
       tx.objectStore(META).delete(id);
       tx.objectStore(DOCS).delete(id);
+      // every direction: keys `${id}:en-ru` and `${id}:ru-en` (':' sorts before ';')
+      tx.objectStore(TRANSLATIONS).delete(IDBKeyRange.bound(`${id}:`, `${id};`, false, true));
+      await committed(tx);
+    },
+    getTexts: async (key) => ((await done(db.transaction(TRANSLATIONS).objectStore(TRANSLATIONS).get(key))) as Texts | undefined) ?? null,
+    async putTexts(key, texts) {
+      const tx = db.transaction(TRANSLATIONS, 'readwrite');
+      tx.objectStore(TRANSLATIONS).put(texts, key);
       await committed(tx);
     },
   };

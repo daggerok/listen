@@ -23,10 +23,16 @@ export function chapterOf(chapters: Chapter[], block: number): number {
   return found;
 }
 
-/** Sentences of every block, split once per document and kept */
+/** Sentences of every block, split once per document and kept. A translated document starts with its blocks pending:
+ * a pending block keeps the original text (for progress by characters) but has no sentences until fill() brings its
+ * translation; reading through waits for it (whenReady) and want() tells the translator where the listener is */
 export class Reading {
   private cache = new Map<number, string[]>();
   private prefix: number[];
+  private waiting = new Set<number>();
+  private waiters = new Map<number, Array<{ ok: () => void; fail: (e: Error) => void }>>();
+  /** called with a block the listener waits for: the translator goes there next */
+  want: ((block: number) => void) | null = null;
   constructor(readonly doc: ReadDoc, private opts: ReadOptions, private segment?: Segment) {
     this.prefix = prefixChars(doc.blocks);
   }
@@ -47,11 +53,51 @@ export class Reading {
 
   setOptions(opts: ReadOptions): void { this.opts = opts; }
 
+  pend(blocks: number[]): void { blocks.forEach((b) => { this.waiting.add(b); this.cache.delete(b); }); }
+
+  isPending(block: number): boolean { return this.waiting.has(block); }
+
+  pendingCount(): number { return this.waiting.size; }
+
+  /** The translation of a pending block arrived */
+  fill(block: number, text: string): void {
+    const b = this.doc.blocks[block];
+    if (!b) return;
+    this.doc.blocks[block] = { ...b, text };
+    // a chapter named by this heading gets the heading's new text (a translated document names its chapters in its language)
+    if (b.kind === 'h') this.doc.chapters.forEach((c, i) => { if (c.start === block && c.title.trim() === b.text.trim()) this.doc.chapters[i] = { ...c, title: text }; });
+    this.waiting.delete(block);
+    this.cache.delete(block);
+    this.prefix = prefixChars(this.doc.blocks);
+    const w = this.waiters.get(block);
+    this.waiters.delete(block);
+    w?.forEach((x) => x.ok());
+  }
+
+  /** Resolves when a block can be read (at once when it is not pending); rejects when the translation fails */
+  whenReady(block: number): Promise<void> {
+    if (!this.waiting.has(block)) return Promise.resolve();
+    this.want?.(block);
+    return new Promise((ok, fail) => {
+      const list = this.waiters.get(block) ?? [];
+      list.push({ ok, fail });
+      this.waiters.set(block, list);
+    });
+  }
+
+  /** The translation stopped with an error: everyone waiting hears it */
+  failPending(error: Error): void {
+    const all = Array.from(this.waiters.values());
+    this.waiters.clear();
+    all.forEach((list) => list.forEach((x) => x.fail(error)));
+  }
+
   langOf(block: number): Lang {
     return blockLang(this.doc.blocks[block]?.text ?? '', this.doc.lang);
   }
 
   sentences(block: number): string[] {
+    if (this.waiting.has(block)) return [];
     const hit = this.cache.get(block);
     if (hit) return hit;
     const b = this.doc.blocks[block];
@@ -71,7 +117,7 @@ export class Reading {
     const b = this.doc.blocks[block];
     if (!b || (b.kind === 'equation' && this.opts.equations === 'skip')) return false;
     if (b.kind === 'table' && (this.opts.tables ?? 'skip') === 'skip') return false;
-    return this.sentences(block).length > 0;
+    return this.waiting.has(block) || this.sentences(block).length > 0;
   }
 
   /** A chapter left out of reading through: the listener's switch, else the rule of its title */
