@@ -17,7 +17,7 @@ export function PlayerBar({ status, progress, secondsLeft, rate, onToggle, onPre
       <div className="h-1 bg-slate-200 dark:bg-slate-700" role="progressbar" aria-label={t('Progress')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
         <div className="h-full bg-indigo-600 transition-[width] dark:bg-indigo-400" style={{ width: `${(progress * 100).toFixed(2)}%` }} />
       </div>
-      <div className="mx-auto flex max-w-3xl items-center gap-2 px-3 py-2 sm:px-4">
+      <div className="flex w-full items-center gap-2 px-3 py-2 sm:px-6">
         {/* on a phone an empty left column keeps the play button in the middle */}
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="hidden truncate text-sm font-medium sm:block">{chapterTitle}</span>

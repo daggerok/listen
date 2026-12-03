@@ -46,7 +46,7 @@ export function Reader({ reading, chapter, pos, follow, onPick, onUserScroll, te
   }, [pos.block, pos.sent, chapter, follow]);
 
   return (
-    <article ref={root} className="reader mx-auto w-full max-w-3xl font-serif leading-relaxed" style={{ ['--text-scale' as string]: textSize / 100 }}
+    <article ref={root} className="reader w-full font-serif leading-relaxed" style={{ ['--text-scale' as string]: textSize / 100 }}
       onWheel={onUserScroll} onTouchMove={onUserScroll}
       onClick={(e) => {
         const target = (e.target as HTMLElement).closest('[data-s]');

@@ -159,7 +159,7 @@ export function App() {
   return (
     <div className={`flex min-h-dvh flex-col ${reader ? 'pb-32 sm:pb-24' : ''}`}>
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-slate-50/95 backdrop-blur dark:border-slate-700 dark:bg-slate-900/95">
-        <div className="mx-auto flex max-w-5xl items-center gap-1 px-3 py-2 sm:px-4">
+        <div className="flex w-full items-center gap-1 px-3 py-2 sm:px-6">
           <button type="button" className="mr-auto flex items-center gap-2 rounded-lg px-1 text-lg font-bold" onClick={() => setView(doc ? 'read' : 'open')}>
             <span aria-hidden="true">🎧</span> Listen
           </button>
@@ -176,7 +176,7 @@ export function App() {
         </div>
       </header>
 
-      <div className="mx-auto w-full max-w-5xl px-3 sm:px-4">
+      <div className="w-full px-3 sm:px-6">
         <SlidePanel id="help-wrap" open={help.open} title={`❓ ${t('How to use')}`} onClose={help.hide}><HelpPanel /></SlidePanel>
         <SlidePanel id="settings-wrap" open={settingsPanel.open} title={`⚙️ ${t('Settings')}`} onClose={settingsPanel.hide}>
           <SettingsPanel settings={settings} voices={voiceList} hasDoc={!!doc} onChange={changeSettings} onTest={test}
@@ -184,7 +184,7 @@ export function App() {
         </SlidePanel>
       </div>
 
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-3 py-4 sm:px-4 sm:py-6">
+      <main className="flex w-full flex-1 flex-col gap-4 px-3 py-4 sm:px-6 sm:py-6">
         {!speechSupported() && (
           <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-500/10 dark:text-red-200">{t('This browser cannot read aloud. Try Chrome, Safari, Edge or Firefox.')}</p>
         )}
@@ -203,7 +203,7 @@ export function App() {
 
         {reading && view === 'read' && (
           <>
-            <div className="mx-auto flex w-full max-w-3xl flex-col gap-2">
+            <div className="flex w-full flex-col gap-2">
               <div className="flex items-start gap-3">
                 <h1 className="flex-1 text-lg font-bold leading-tight sm:text-xl" lang={reading.doc.lang === 'other' ? undefined : reading.doc.lang}>{reading.doc.title}</h1>
                 <TextSize value={settings.textSize} onChange={(textSize) => changeSettings({ textSize })} />
