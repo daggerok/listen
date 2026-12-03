@@ -55,6 +55,11 @@ export function voiceGender(v: Pick<Voice, 'name'>): Gender | null {
   return null;
 }
 
+/** Voices proven by an ear test to say a word with U+0301 after a vowel with the stress there (design 4.4). Empty
+ * until tested: macOS Milena ignores the mark (2026-12-03), others are not checked yet */
+export const ACCENT_VOICES: string[] = [];
+export const obeysAccent = (v: Pick<Voice, 'name'> | null | undefined): boolean => !!v && ACCENT_VOICES.indexOf(v.name) >= 0;
+
 /** The owner's default voices by name, used when the browser has them and nothing is saved */
 export const PREFERRED: Record<'en' | 'ru', string[]> = { en: ['Google UK English Male'], ru: [] };
 

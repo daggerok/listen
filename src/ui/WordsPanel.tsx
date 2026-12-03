@@ -1,27 +1,31 @@
 /// <reference lib="esnext" />
 import { useState } from 'react';
 import { t } from '../app/i18n';
-import type { BookWords, Fix, Term, WordSet } from '../app/words/model';
+import type { BookWords, Fix, SayRule, Term, WordSet } from '../app/words/model';
+import { saySample } from '../app/words/say-words';
 import { previewForms } from '../app/words/terms';
 import { Field } from './Field';
 import { FixForm } from './FixForm';
+import { SayForm } from './SayForm';
 import { Toggle } from './Toggle';
 import { WordForm } from './WordForm';
 import { WordRow } from './WordRow';
 
 // 📖 Words of the open book (design .claude/docs/repos/listen/terms-and-pronunciation.md section 5): ready sets of
 // terms the translation keeps (options stay опционы, calls stay коллы), the listener's own terms and the fix list for
-// wrong words of a kept translation. A new spelling or fix shows at once; paragraphs translated with other English
-// terms are counted and translated again only after Apply
+// wrong words of a kept translation, and how the Russian voice says them ("Say as", stress marks). A new spelling or fix
+// shows at once; paragraphs translated with other English terms are counted and translated again only after Apply
 
 // the shown name of a ready set (t() takes literals only, so the i18n scan sees every text)
 const SET_NAMES: Record<string, () => string> = { 'finance-options': () => t('Finance: options') };
 
-type Editing = { kind: 'term'; was?: Term } | { kind: 'fix'; at?: number } | null;
+type Editing = { kind: 'term'; was?: Term } | { kind: 'fix'; at?: number } | { kind: 'say'; at?: number } | null;
 
-export function WordsPanel({ sets, words, english, stale, onSet, onTerm, onDropTerm, onFix, onDropFix, onApply }: {
+export function WordsPanel({ sets, words, english, stale, onSet, onTerm, onDropTerm, onFix, onDropFix, onSay, onDropSay, accent, stressMarks, onStressMarks, onTry, onApply }: {
   sets: WordSet[]; words: BookWords; english: boolean; stale: number; onSet: (id: string, on: boolean) => void;
   onTerm: (term: Term, was?: string) => void; onDropTerm: (en: string) => void; onFix: (fix: Fix, at?: number) => void; onDropFix: (at: number) => void;
+  onSay: (rule: SayRule, at?: number) => void; onDropSay: (at: number) => void;
+  accent: boolean; stressMarks: boolean; onStressMarks: (on: boolean) => void; onTry: ((text: string) => void) | null;
   onApply: () => void;
 }) {
   const [editing, setEditing] = useState<Editing>(null);
@@ -46,12 +50,12 @@ export function WordsPanel({ sets, words, english, stale, onSet, onTerm, onDropT
         <Field label={t('My words')} hint={t('Your word wins over a ready set\'s word for the same English term.')}>
           {words.terms.length > 0 && (
             <ul data-own-terms>{words.terms.map((term) => (
-              <WordRow key={term.en} left={term.en} right={term.many ? `${term.one}, ${term.many}` : term.one} note={previewForms(term)}
+              <WordRow key={term.en} left={term.en} right={term.many ? `${term.one}, ${term.many}` : term.one} note={term.sayOne || term.sayMany ? `${previewForms(term)} · ${t('said as {words}', { words: saySample(term, false) })}` : previewForms(term)}
                 onEdit={() => setEditing({ kind: 'term', was: term })} onDelete={() => onDropTerm(term.en)} />
             ))}</ul>
           )}
           {editing?.kind === 'term'
-            ? <WordForm start={editing.was} onSave={(term) => { onTerm(term, editing.was?.en); setEditing(null); }} onCancel={() => setEditing(null)} />
+            ? <WordForm start={editing.was} accent={accent} onTry={onTry} onSave={(term) => { onTerm(term, editing.was?.en); setEditing(null); }} onCancel={() => setEditing(null)} />
             : <button type="button" className="btn sm self-start" data-add-word onClick={(e) => { e.currentTarget.blur(); setEditing({ kind: 'term' }); }}>+ {t('Add a word')}</button>}
         </Field>
       )}
@@ -65,6 +69,19 @@ export function WordsPanel({ sets, words, english, stale, onSet, onTerm, onDropT
         {editing?.kind === 'fix'
           ? <FixForm start={editing.at !== undefined ? words.fixes[editing.at] : undefined} onSave={(fix) => { onFix(fix, editing.at); setEditing(null); }} onCancel={() => setEditing(null)} />
           : <button type="button" className="btn sm self-start" data-add-fix onClick={(e) => { e.currentTarget.blur(); setEditing({ kind: 'fix' }); }}>+ {t('Add a replacement')}</button>}
+      </Field>
+      <Field label={t('Say as')} hint={t('How the Russian voice says a text, typed as the translation shows it: П/Л as прибыль и убыток. The page keeps the text as it is.')}>
+        {words.say.length > 0 && (
+          <ul data-own-say>{words.say.map((rule, i) => (
+            <WordRow key={i} left={rule.text} right={rule.say} onEdit={() => setEditing({ kind: 'say', at: i })} onDelete={() => onDropSay(i)} />
+          ))}</ul>
+        )}
+        {editing?.kind === 'say'
+          ? <SayForm start={editing.at !== undefined ? words.say[editing.at] : undefined} onTry={onTry} onSave={(rule) => { onSay(rule, editing.at); setEditing(null); }} onCancel={() => setEditing(null)} />
+          : <button type="button" className="btn sm self-start" data-add-say onClick={(e) => { e.currentTarget.blur(); setEditing({ kind: 'say' }); }}>+ {t('Add a rule')}</button>}
+      </Field>
+      <Field label={t('Stress')} hint={t('A capital letter marks the stress: коллЫ. Some voices obey a stress mark, others ignore it: switch on, press ▶ in a word and listen.')}>
+        <Toggle label={t('Send stress marks to the voice')} checked={stressMarks} onChange={onStressMarks} />
       </Field>
     </div>
   );

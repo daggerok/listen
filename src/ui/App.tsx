@@ -13,13 +13,14 @@ import { blockAtPage, chapterOf, Reading, type Pos } from '../app/reading';
 import { nextRate, readSettings, saveSettings, type Settings } from '../app/settings';
 import { stepStates } from '../app/steps';
 import { emptyStored, translatedReading, translationKey, TranslationJob, type JobState, type StoredTexts } from '../app/translation';
-import { activeWords, clearBlocks, dropFix, dropTerm, NO_WORDS, putFix, putTerm, staleBlocks, withSet } from '../app/words/book-words';
-import type { BookWords } from '../app/words/model';
+import { activeWords, clearBlocks, dropFix, dropSay, dropTerm, NO_WORDS, putFix, putSay, putTerm, staleBlocks, withSet } from '../app/words/book-words';
+import type { BookWords, SayRule, Term } from '../app/words/model';
+import { sayWords } from '../app/words/say-words';
 import { WORD_SETS } from '../app/words/sets/finance-options';
 import { freeStandIns } from '../app/words/stand-ins';
 import { applyFixes } from '../app/words/fixes';
 import { protectKey, render, withTerms } from '../app/words/terms';
-import { pickVoice } from '../app/voices';
+import { obeysAccent, pickVoice } from '../app/voices';
 import { extractFile, extractPasted, type Labels } from '../doc';
 import { ExtractError, type Extracted, type ExtractProblem, type Lang } from '../doc/model';
 import { loadVoices, speechSupported, systemSpeech, voices as voicesStore } from '../speech/system';
@@ -59,7 +60,7 @@ const themeLabel = (m: ThemeMode, dark: boolean): string =>
   m === 'light' ? t('Light theme. Click: dark theme')
     : m === 'dark' ? t('Dark theme. Click: system theme')
       : dark ? t('System theme, now dark. Click: light theme') : t('System theme, now light. Click: light theme');
-const readOptions = (s: Settings, skips: Record<number, boolean>) => ({ equations: s.equations, tables: s.skipTables ? 'skip' as const : 'read' as const, skips });
+const readOptions = (s: Settings, skips: Record<number, boolean>, say?: (sentence: string, lang: Lang) => string) => ({ equations: s.equations, tables: s.skipTables ? 'skip' as const : 'read' as const, skips, say });
 const SAMPLE: Record<Lang, string> = { en: 'This is how this voice sounds.', ru: 'Так звучит этот голос.', other: 'This is how this voice sounds.' };
 
 export function App() {
@@ -86,6 +87,10 @@ export function App() {
     return pickVoice(voicesStore.get(), l, l === 'ru' ? s.voiceRu : s.voiceEn)?.voiceURI ?? null;
   }, []);
   const speech = useMemo(() => (speechSupported() ? systemSpeech(voiceFor) : null), [voiceFor]);
+  // the book's words for the Russian voice ("Say as", rules, stress marks): read through a ref at the moment of speaking
+  const sayRef = useRef<{ terms: Term[]; say: SayRule[]; accent: boolean }>({ terms: [], say: [], accent: false });
+  const say = useCallback((line: string, l: Lang) => (l === 'ru' ? sayWords(line, sayRef.current.terms, sayRef.current.say, sayRef.current.accent) : line), []);
+  const accent = settings.stressMarks || obeysAccent(pickVoice(voiceList, 'ru', settings.voiceRu));
 
   // the open document: its text and its library record (position and chapter switches; a ref, written per sentence)
   const [doc, setDoc] = useState<Extracted | null>(null);
@@ -100,7 +105,7 @@ export function App() {
   const [testError, setTestError] = useState('');
   const [started, setStarted] = useState(false);
 
-  const original = useMemo(() => (doc ? new Reading(doc, readOptions(settingsRef.current, metaRef.current?.skips ?? {})) : null), [doc]);
+  const original = useMemo(() => (doc ? new Reading(doc, readOptions(settingsRef.current, metaRef.current?.skips ?? {}, say)) : null), [doc]);
 
   // the machine translation (plan section 6): chosen per text, its texts come from the library, the job translates
   // the rest from where the listener is while it is read
@@ -113,6 +118,7 @@ export function App() {
   const active = useMemo(() => activeWords(words, WORD_SETS, pair), [words, pair]);
   const termsRef = useRef(active.terms);
   termsRef.current = active.terms;
+  sayRef.current = { terms: active.terms, say: active.say, accent };
   const pool = useMemo(() => (doc ? freeStandIns(doc.blocks.map((b) => b.text).join(' ')) : []), [doc]);
   const translator = useMemo(() => withTerms(workerTranslator, () => termsRef.current, pool), [pool]);
   // a kept text on its way to the page: the markers become the listener's words, then the fix list (by the English)
@@ -126,7 +132,7 @@ export function App() {
     return () => { live = false; };
   }, [translated, trKey, texts, lib.store]);
   const trReading = useMemo(() => (translated && doc && pair && texts?.key === trKey
-    ? translatedReading(doc, pair, texts.stored.texts, readOptions(settingsRef.current, metaRef.current?.skips ?? {}), showText) : null), [translated, doc, pair, texts, trKey, showText]);
+    ? translatedReading(doc, pair, texts.stored.texts, readOptions(settingsRef.current, metaRef.current?.skips ?? {}, say), showText) : null), [translated, doc, pair, texts, trKey, showText]);
   const job = useMemo(() => {
     if (!trReading || !original || !pair || !texts) return null;
     const key = texts.key;
@@ -169,7 +175,7 @@ export function App() {
 
   // options go in during render (not in an effect), so the Contents switches and the progress drawn in this same
   // render already see a skip switched a moment ago; setOptions is idempotent
-  useMemo(() => { original?.setOptions(readOptions(settings, skips)); trReading?.setOptions(readOptions(settings, skips)); }, [original, trReading, settings, skips]);
+  useMemo(() => { original?.setOptions(readOptions(settings, skips, say)); trReading?.setOptions(readOptions(settings, skips, say)); }, [original, trReading, settings, skips, say]);
 
   const player = useMemo(() => {
     if (!reading || !speech || (translated && !trReading)) return null;
@@ -373,16 +379,18 @@ export function App() {
     return () => window.removeEventListener('keydown', key);
   }, [player, view, toggle, jump]);
 
-  const test = (l: Lang) => {
+  // a sample of a voice (⚙️) or of the book's words (▶ in 📖 Words): the reading pauses, the sample is said once
+  const sample = (text: string, l: Lang) => {
     if (!speech) return;
     player?.pause();
     speech.cancel();
     tabs.started();
     setTestError('');
-    speech.speak({ text: SAMPLE[l], lang: l, rate: settings.rate }, () => undefined, (error) => {
+    speech.speak({ text, lang: l, rate: settings.rate }, () => undefined, (error) => {
       if (error !== 'interrupted' && error !== 'canceled') setTestError(error);
     });
   };
+  const test = (l: Lang) => sample(SAMPLE[l], l);
 
   // original or translation: the same paragraph in the other one, from its first sentence
   const chooseText = useCallback((tr: boolean) => {
@@ -474,7 +482,10 @@ export function App() {
               <WordsPanel sets={WORD_SETS} words={words} english={pair === 'en-ru'} stale={stale.length}
                 onSet={(id, on) => changeWords(withSet(words, id, on))} onApply={() => { void applyWords(); }}
                 onTerm={(term, was) => changeWords(putTerm(words, term, was))} onDropTerm={(en) => changeWords(dropTerm(words, en))}
-                onFix={(fix, at) => changeWords(putFix(words, fix, at))} onDropFix={(at) => changeWords(dropFix(words, at))} />
+                onFix={(fix, at) => changeWords(putFix(words, fix, at))} onDropFix={(at) => changeWords(dropFix(words, at))}
+                onSay={(rule, at) => changeWords(putSay(words, rule, at))} onDropSay={(at) => changeWords(dropSay(words, at))}
+                accent={accent} stressMarks={settings.stressMarks} onStressMarks={(stressMarks) => changeSettings({ stressMarks })}
+                onTry={speech ? (text) => sample(text, 'ru') : null} />
             </SlidePanel>
           )}
           <SlidePanel id="help-wrap" open={help.open} title={`❓ ${t('How to use')}`} onClose={help.hide}><HelpPanel /></SlidePanel>

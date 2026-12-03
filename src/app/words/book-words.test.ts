@@ -39,3 +39,11 @@ test('putTerm, dropTerm, putFix, dropFix: the book\'s own entries', async () => 
   expect(putFix(f, { wrong: 'x', right: 'y' }, 0).fixes).toEqual([{ wrong: 'x', right: 'y' }]);
   expect(dropFix(f, 0).fixes).toEqual([]);
 });
+
+test('putSay, dropSay: the book\'s own "Say as" rules', async () => {
+  const { putSay, dropSay } = await import('./book-words');
+  const a = putSay(NO_WORDS, { text: 'P/L', say: 'прибыль и убыток' });
+  expect(putSay(a, { text: 'P&L', say: 'прибыль и убыток' }, 0).say).toEqual([{ text: 'P&L', say: 'прибыль и убыток' }]);
+  expect(putSay(a, { text: 'ETF', say: 'и-ти-эф' }).say.length).toBe(2);
+  expect(dropSay(a, 0).say).toEqual([]);
+});
