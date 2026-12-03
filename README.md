@@ -10,7 +10,8 @@ Free, no ads, no limits, no sign-in. Your files never leave your device.
 1. Open https://daggerok.github.io/listen/ on a computer or a phone
 2. Press **Open a file** and pick a PDF or a TXT file, or paste text into the box and press **Read aloud**
 3. Press ▶. The sentence being read is highlighted. Tap any sentence to start from it
-4. ⏮ and ⏭ go one sentence back or forward, the **1×** button changes the speed
+4. ⏮ and ⏭ go one sentence back or forward, the **1×** button changes the speed, the **A ─●─ A** slider next to
+   the title makes the text bigger or smaller
 5. ⚙️ picks the English and the Russian voice. Each paragraph is read by the voice of its language
 6. Close the page whenever you like: the book and your place in it stay in this browser, press ▶ when you come back
 
@@ -23,6 +24,8 @@ Good to know
 - Contents, Index, References and similar parts of a book are skipped when the book is read through; tap a sentence
   there to read it anyway
 - A PDF made of page pictures (a scan) cannot be read yet
+- No sound and a message that the voice did not start: Chrome on a Mac sometimes hangs its voice for every site.
+  Quit Chrome completely (⌘Q), open it again and press ▶, or open the page in Safari
 
 Coming next: a library of books, better voices that keep playing with the phone locked, audio files to download,
 translation between English and Russian, more file types (EPUB, DOCX, FB2 and others), scans.
@@ -32,7 +35,8 @@ translation between English and Russian, more file types (EPUB, DOCX, FB2 and ot
 1. Открой https://daggerok.github.io/listen/ на компьютере или телефоне
 2. Нажми **Открыть файл** и выбери PDF или TXT либо вставь текст в поле и нажми **Читать вслух**
 3. Нажми ▶. Предложение, которое читается, подсвечено. Нажми на любое предложение, чтобы читать с него
-4. ⏮ и ⏭ переходят на предложение назад или вперёд, кнопка **1×** меняет скорость
+4. ⏮ и ⏭ переходят на предложение назад или вперёд, кнопка **1×** меняет скорость, ползунок **A ─●─ A** рядом
+   с названием делает текст крупнее или мельче
 5. В ⚙️ выбираются английский и русский голос. Каждый абзац читается голосом своего языка
 6. Закрывай страницу когда угодно: книга и место, где ты остановился, сохраняются в этом браузере
 
@@ -43,6 +47,8 @@ translation between English and Russian, more file types (EPUB, DOCX, FB2 and ot
 - Телефон глушит такие голоса, когда гаснет экран, поэтому Listen не даёт экрану погаснуть во время чтения
 - Содержание, указатель, литература и похожие части книги пропускаются при чтении подряд
 - PDF из картинок страниц (скан) пока прочитать нельзя
+- Нет звука и сообщение, что голос не начал читать: Chrome на Mac иногда зависает с голосом сразу для всех сайтов.
+  Закрой Chrome полностью (⌘Q), открой снова и нажми ▶ или открой страницу в Safari
 
 ## Developers
 
