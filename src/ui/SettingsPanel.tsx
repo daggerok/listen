@@ -35,7 +35,7 @@ export function SettingsPanel({ settings, voices, onChange, onTest }: {
       <Field label={t('Screen')} hint={t('Voices of the system stop when a phone locks its screen.')}>
         <Toggle label={t('Keep the screen on while reading')} checked={settings.keepAwake} onChange={(keepAwake) => onChange({ keepAwake })} />
       </Field>
-      <Field label={t('Privacy')} hint={t('Files and text stay in this browser. No account, no ads, no tracking. Delete a text in 📚 Library.')}>{null}</Field>
+      <Field label={t('Privacy')} hint={t('Files and text stay in this browser. No account, no ads, no tracking. Delete a text in 📚 Library. A voice marked 🌐 (in Chrome the English one by default) sends the sentence being read to Google or Microsoft; pick a voice without 🌐 to keep everything on this device.')}>{null}</Field>
     </div>
   );
 }

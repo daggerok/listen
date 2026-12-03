@@ -15,7 +15,7 @@ export function OpenCard({ onFile, onText, busy, compact }: { onFile: (f: File) 
       ) : (
         <div className="text-center">
           <h1 className="text-2xl font-bold sm:text-3xl">{t('Listen to any text')}</h1>
-          <p className="mt-2 text-slate-600 dark:text-slate-300">{t('Open a PDF or a text file, or paste text. Your browser reads it aloud in English or Russian. Free, no ads, no limits, nothing leaves your device.')}</p>
+          <p className="mt-2 text-slate-600 dark:text-slate-300">{t('Open a PDF or a text file, or paste text. Your browser reads it aloud in English or Russian. Free, no ads, no limits, your files stay on your device.')}</p>
         </div>
       )}
       <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-slate-300 bg-white p-6 text-center dark:border-slate-600 dark:bg-slate-800">

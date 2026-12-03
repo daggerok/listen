@@ -20,8 +20,8 @@ export const RU_APP: Record<string, string> = {
   Close: 'Закрыть',
   // open screen
   'Listen to any text': 'Слушай любой текст',
-  'Open a PDF or a text file, or paste text. Your browser reads it aloud in English or Russian. Free, no ads, no limits, nothing leaves your device.':
-    'Открой PDF или текстовый файл либо вставь текст. Браузер прочитает его вслух на английском или русском. Бесплатно, без рекламы и ограничений, ничего не уходит с твоего устройства.',
+  'Open a PDF or a text file, or paste text. Your browser reads it aloud in English or Russian. Free, no ads, no limits, your files stay on your device.':
+    'Открой PDF или текстовый файл либо вставь текст. Браузер прочитает его вслух на английском или русском. Бесплатно, без рекламы и ограничений, файлы остаются на твоём устройстве.',
   'Back to {title}': 'Вернуться к «{title}»',
   'Open a file': 'Открыть файл',
   'PDF, TXT or MD. On a computer you can also drop a file anywhere on this page.': 'PDF, TXT или MD. На компьютере файл можно просто перетащить на страницу.',
