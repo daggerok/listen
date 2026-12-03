@@ -37,6 +37,8 @@ Good to know
 - Contents, Index, References and similar parts of a book are skipped when the book is read through; tap a sentence
   there to read it anyway, or switch the part on in 📑 Contents
 - Tables in a PDF are skipped too (⚙️ Skip tables to read them)
+- Formulas of a PDF are shown as pictures from the page, as large as the text, and are said as "Formula 1.3", never
+  translated
 - Pictures of a PDF are shown in their places and are not read aloud; a book opened before pictures came gets them
   when you open its file again, with your place and translation kept
 - A PDF made of page pictures (a scan) cannot be read yet
@@ -76,6 +78,7 @@ translation between English and Russian, more file types (EPUB, DOCX, FB2 and ot
 - Телефон глушит такие голоса, когда гаснет экран, поэтому Listen не даёт экрану погаснуть во время чтения
 - Содержание, указатель, литература и похожие части книги пропускаются при чтении подряд; их можно включить в 📑
 - Таблицы в PDF тоже пропускаются (⚙️ Пропускать таблицы, чтобы читать их)
+- Формулы PDF показаны картинками со страницы, размером с текст, читаются как «Формула 1.3» и не переводятся
 - Картинки PDF видны на своих местах и не читаются вслух; книга, открытая до появления картинок, получает их,
   когда снова откроешь её файл, место и перевод сохраняются
 - PDF из картинок страниц (скан) пока прочитать нельзя

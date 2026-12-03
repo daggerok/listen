@@ -3,6 +3,7 @@
 // lines become paragraphs and headings, the outline becomes chapters
 import type { Block, Chapter } from './model';
 import type { Line } from './pdf-lines';
+import { isFormulaLine, linesBox, TRAILING_LABEL, withoutLabel } from './pdf-formula';
 import { joinLines, normalizeChars } from './text';
 
 const DOMAIN = /\b[\w-]+\.(com|org|net|ru|io|info|me|biz)\b/i;
@@ -72,7 +73,8 @@ function median(xs: number[]): number {
  * join); a lone "(1.9)" is an equation label; "Figure 1.2 ..." a caption; 3 or more rows of short cells a table.
  * A caption goes on over its next lines while they keep its spacing and, set in a font other than the body's, its font
  * height, or, in the body font, until it ends a sentence (owner 2026-12-03: "Figure 1.7 ... of the particle" lost its
- * "over 1,000 steps." to the next paragraph)
+ * "over 1,000 steps." to the next paragraph). A formula line (pdf-formula.ts) starts an equation block, the next formula
+ * lines close below join it, and a label "(1.3)" beside it becomes its number (owner 2026-12-03: formulas as pictures)
  */
 export function toBlocks(pages: Line[][], body: number): Block[] {
   const blocks: Block[] = [];
@@ -102,9 +104,33 @@ export function toBlocks(pages: Line[][], body: number): Block[] {
       if (!text) return;
       const prev = i > 0 ? lines[i - 1] : undefined;
       const heading = line.h >= body * 1.25;
+      const lastBlock = blocks[blocks.length - 1];
+      const near = (b: Block | undefined): b is Block => !!b && b.kind === 'equation' && b.page === line.page
+        && (b.box ? line.y >= b.box.y1 - body && line.y <= b.box.y2 + body : Math.abs((b.y ?? 0) - line.y) < body * 1.5);
       if (EQUATION_LABEL.test(text)) {
+        // the number of the formula just before, on its baseline
+        if (near(lastBlock) && lastBlock.formula !== undefined && !lastBlock.text) { lastBlock.text = text.slice(1, -1); return; }
         blocks.push({ kind: 'equation', text: text.slice(1, -1), page: line.page, y: line.y });
         return; // an equation label sits inside a paragraph: the paragraph goes on after it
+      }
+      if (!heading && isFormulaLine(text)) {
+        const label = TRAILING_LABEL.exec(text)?.[1] ?? '';
+        const own = withoutLabel(line);
+        const box = linesBox([own]);
+        const ftext = own === line ? text : normalizeChars(own.text);
+        // a number that came first (a little higher on the same baseline), or the formula's next line
+        const into = near(lastBlock) && (lastBlock.formula === undefined || ((open as Block | null) === lastBlock && prev && prev.y - line.y <= Math.max(usual, line.h) * 1.6)) ? lastBlock : null;
+        if (into) {
+          into.formula = into.formula === undefined ? ftext : into.formula + '\n' + ftext;
+          const b = into.box;
+          into.box = b ? { x1: Math.min(b.x1, box.x1), y1: Math.min(b.y1, box.y1), x2: Math.max(b.x2, box.x2), y2: Math.max(b.y2, box.y2) } : box;
+          if (!into.text && label) into.text = label;
+          open = into;
+          return;
+        }
+        open = { kind: 'equation', text: label, formula: ftext, page: line.page, y: line.y, box };
+        blocks.push(open);
+        return;
       }
       const last: Block | null = open;
       if (heading) {

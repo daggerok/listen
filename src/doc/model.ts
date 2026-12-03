@@ -6,9 +6,15 @@ export type BlockKind = 'p' | 'h' | 'caption' | 'equation' | 'table';
 /** page and y (baseline of the first line, PDF units) only for PDF blocks: they place outline chapters and the page
  * jump. A table is one block, rows joined by ". " and cells by ", "; skipped by default (owner Q7) */
 /** A picture cut out of a PDF page (JPEG), w and h in CSS pixels at 1x */
-export type Figure = { img: Blob; w: number; h: number };
+export type Figure = { img: Blob; w: number; h: number; em?: number };
+/** em: a formula's width in the book's body font size, so it is drawn as large as the text around it */
 /** figs: pictures shown in front of the block, figsAfter: after it (pictures at the very end); never read aloud */
-export type Block = { kind: BlockKind; text: string; page?: number; y?: number; figs?: Figure[]; figsAfter?: Figure[] };
+/** An equation block: text = its number ("1.3", may be empty); formula = the formula's own lines when the PDF has them,
+ * pic = those lines cut from the page (shown instead of the text), box = where they are (only while extracting) */
+export type Block = {
+  kind: BlockKind; text: string; page?: number; y?: number; figs?: Figure[]; figsAfter?: Figure[];
+  formula?: string; pic?: Figure; box?: { x1: number; y1: number; x2: number; y2: number };
+};
 /** start = index of the first block; skip = not read aloud unless switched on (Contents, Index, ...) */
 export type Chapter = { title: string; start: number; level: 1 | 2; skip: boolean };
 

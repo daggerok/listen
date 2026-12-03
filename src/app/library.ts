@@ -60,7 +60,7 @@ export function docId(doc: Extracted): string {
 /** Bytes the document takes as stored (UTF-8 of its JSON), shown in the library */
 export function byteSize(doc: Extracted): number {
   let pictures = 0;
-  doc.blocks.forEach((b) => { b.figs?.forEach((f) => { pictures += f.img.size; }); b.figsAfter?.forEach((f) => { pictures += f.img.size; }); });
+  doc.blocks.forEach((b) => { b.figs?.forEach((f) => { pictures += f.img.size; }); b.figsAfter?.forEach((f) => { pictures += f.img.size; }); pictures += b.pic?.img.size ?? 0; });
   return new TextEncoder().encode(JSON.stringify(doc)).length + pictures;
 }
 
