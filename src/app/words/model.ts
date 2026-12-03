@@ -11,9 +11,11 @@ export type Term = { en: string; one: string; many?: string; sayOne?: string; sa
 export type Fix = { en?: string; wrong: string; right: string; wrongForms?: string[] };
 /** A text said differently than written ("P/L" -> "прибыль и убыток") */
 export type SayRule = { text: string; say: string };
-export type WordSet = { id: string; name: string; pair: Pair; terms: Term[]; fixes: Fix[]; say: SayRule[] };
+/** signs: English words that mark a book of this kind; a book with many of them is offered the set */
+export type WordSet = { id: string; name: string; pair: Pair; terms: Term[]; fixes: Fix[]; say: SayRule[]; signs?: string[] };
 /** What a book uses: the ids of ready sets switched on and the listener's own entries */
-export type BookWords = { sets: string[]; terms: Term[]; fixes: Fix[]; say: SayRule[] };
+/** asked: ids of ready sets already offered for this book, so the offer is made once */
+export type BookWords = { sets: string[]; terms: Term[]; fixes: Fix[]; say: SayRule[]; asked?: string[] };
 
 /** The 12 slots of a noun: case (n g d a i p) and number (s p), in this order */
 export const SLOTS = ['ns', 'gs', 'ds', 'as', 'is', 'ps', 'np', 'gp', 'dp', 'ap', 'ip', 'pp'] as const;
