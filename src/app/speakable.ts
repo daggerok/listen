@@ -1,6 +1,7 @@
 /// <reference lib="esnext" />
 // What is spoken, not what is shown (plan section 3): symbols the voices stumble on become words
 import type { Lang } from '../doc/model';
+import { sayLetters, sayMoney } from './words/say';
 
 const NAMES: Record<string, [string, string]> = {
   'α': ['alpha', 'альфа'], 'β': ['beta', 'бета'], 'γ': ['gamma', 'гамма'], 'Γ': ['gamma', 'гамма'], 'δ': ['delta', 'дельта'], 'Δ': ['delta', 'дельта'],
@@ -24,12 +25,13 @@ export function speakable(text: string, lang: Lang): string {
   s = s.replace(/−(?=\s?[\d$])/g, ru ? 'минус ' : 'minus ');
   s = s.replace(/(\d)\s?[–—]\s?(\d)/g, ru ? '$1 до $2' : '$1 to $2');
   s = s.replace(/[–—]/g, ', ');
+  if (ru) s = sayLetters(sayMoney(s));
   s = s.replace(/[αβγΓδΔεθλμπρσΣτφχω∞±≈≤≥≠×√∑∫→%]/g, (c) => {
     const n = NAMES[c];
     return n ? ' ' + (ru ? n[1] : n[0]) + ' ' : c;
   });
   if (ru) RU_ABBR.forEach(([re, w]) => { s = s.replace(re, w); });
-  return s.replace(/\s+([,.;:!?])/g, '$1').replace(/\s+/g, ' ').trim();
+  return s.replace(/\s+([,.;:!?])/g, '$1').replace(/,([.,;:!?])/g, '$1').replace(/\s+/g, ' ').trim();
 }
 
 /** The spoken line of an equation label "1.9" (owner Q7: say the number) */

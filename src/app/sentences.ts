@@ -11,10 +11,12 @@ const LAST_WORD = new RegExp('([\\p{L}.]+)\\.\\s*$', 'u');
 const ONE_CAPITAL = new RegExp('^\\p{Lu}$', 'u');
 const LOWER_START = new RegExp('^\\p{Ll}', 'u');
 const LETTER_OR_DIGIT = new RegExp('[\\p{L}\\p{N}]', 'u');
+// "100 долл. США": the dot of "долл." does not end the sentence before США (a real end, "5 долл. Потом", still splits)
+const DOLL_END = new RegExp('(?<!\\p{L})долл\\.\\s*$', 'u');
 
 const ABBR: Record<'en' | 'ru', string[]> = {
   en: ['mr', 'mrs', 'ms', 'dr', 'prof', 'st', 'vs', 'etc', 'e.g', 'i.e', 'fig', 'figs', 'eq', 'eqs', 'no', 'approx', 'inc', 'ltd', 'u.s', 'jr', 'sr', 'vol', 'p', 'pp', 'ch', 'cf'],
-  ru: ['т.е', 'т.д', 'т.п', 'т.к', 'др', 'пр', 'ул', 'им', 'см', 'рис', 'стр', 'гл', 'г', 'гг', 'в', 'вв', 'руб', 'тыс', 'млн', 'млрд', 'с', 'проф', 'акад'],
+  ru: ['т.е', 'т.д', 'т.п', 'т.к', 'др', 'пр', 'ул', 'им', 'см', 'рис', 'стр', 'гл', 'г', 'гг', 'в', 'вв', 'руб', 'тыс', 'млн', 'млрд', 'с', 'проф', 'акад', 'коп', 'шт', 'ед', 'чел', 'экз', 'напр', 'прим', 'табл'],
 };
 
 function endsWithAbbr(seg: string, lang: Lang): boolean {
@@ -33,7 +35,7 @@ export function mergeSegments(segs: string[], lang: Lang): string[] {
     const s = raw.trim();
     if (!s) return;
     const prev = out[out.length - 1];
-    if (prev !== undefined && (endsWithAbbr(prev, lang) || LOWER_START.test(s) || !LETTER_OR_DIGIT.test(prev))) out[out.length - 1] = prev + ' ' + s;
+    if (prev !== undefined && (endsWithAbbr(prev, lang) || LOWER_START.test(s) || !LETTER_OR_DIGIT.test(prev) || (DOLL_END.test(prev) && s.indexOf('США') === 0))) out[out.length - 1] = prev + ' ' + s;
     else out.push(s);
   });
   return out;
