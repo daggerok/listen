@@ -16,6 +16,7 @@ import { emptyStored, translatedReading, translationKey, TranslationJob, type Jo
 import { activeWords, clearBlocks, dropFix, dropSay, dropTerm, NO_WORDS, putFix, putSay, putTerm, staleBlocks, withSet } from '../app/words/book-words';
 import type { BookWords, SayRule, Term } from '../app/words/model';
 import { sayWords } from '../app/words/say-words';
+import { mergeWords, suggestSets } from '../app/words/words-file';
 import { WORD_SETS } from '../app/words/sets/finance-options';
 import { freeStandIns } from '../app/words/stand-ins';
 import { applyFixes } from '../app/words/fixes';
@@ -46,6 +47,7 @@ import { TranslateButton } from './TranslateButton';
 import { TranslateNotice } from './TranslateNotice';
 import { usePanel } from './usePanel';
 import { WordsChip } from './WordsChip';
+import { WordsOffer } from './WordsOffer';
 import { WordsPanel } from './WordsPanel';
 import { useStore } from './useStore';
 import { useLibrary } from './useLibrary';
@@ -152,6 +154,9 @@ export function App() {
     if (job && texts) setTexts({ key: texts.key, stored: job.stop() });
     else setTexts(null);
   }, [lib.store, job, texts]);
+  // a ready set offered once to a book dense with its sign words; either answer marks the offer as made
+  const offer = useMemo(() => (doc ? suggestSets(doc.blocks, WORD_SETS, pair, words) : []), [doc, pair, words]);
+  const asked = (w: BookWords): BookWords => ({ ...w, asked: (w.asked ?? []).concat(offer.filter((id) => (w.asked ?? []).indexOf(id) < 0)) });
   const applyWords = useCallback(async () => {
     const store = lib.store;
     if (!doc || !trKey) return;
@@ -485,7 +490,7 @@ export function App() {
                 onFix={(fix, at) => changeWords(putFix(words, fix, at))} onDropFix={(at) => changeWords(dropFix(words, at))}
                 onSay={(rule, at) => changeWords(putSay(words, rule, at))} onDropSay={(at) => changeWords(dropSay(words, at))}
                 accent={accent} stressMarks={settings.stressMarks} onStressMarks={(stressMarks) => changeSettings({ stressMarks })}
-                onTry={speech ? (text) => sample(text, 'ru') : null} />
+                onTry={speech ? (text) => sample(text, 'ru') : null} onLoad={(loaded) => changeWords(mergeWords(words, loaded))} />
             </SlidePanel>
           )}
           <SlidePanel id="help-wrap" open={help.open} title={`❓ ${t('How to use')}`} onClose={help.hide}><HelpPanel /></SlidePanel>
@@ -535,6 +540,7 @@ export function App() {
                     <div className="flex min-w-0 flex-col gap-2">
                       <TranslateBar pair={pair} translated={translated} asking={asking} downloading={!!model} job={jobState} onChoose={chooseText} onAgain={translateAgain} />
                       {pair === 'en-ru' && <div><WordsChip count={active.terms.length} stale={stale.length} open={wordsPanel.open} onOpen={wordsPanel.toggle} /></div>}
+                      {translated && offer[0] && <WordsOffer onYes={() => { changeWords(asked(withSet(words, offer[0] ?? '', true))); wordsPanel.show(); }} onNo={() => changeWords(asked(words))} />}
                     </div>
                   )}
                   <span className="ml-auto flex min-h-13 items-center"><TextSize value={settings.textSize} onChange={(textSize) => changeSettings({ textSize })} /></span>

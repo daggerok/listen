@@ -5,6 +5,7 @@ import type { BookWords, Fix, SayRule, Term, WordSet } from '../app/words/model'
 import { saySample } from '../app/words/say-words';
 import { previewForms } from '../app/words/terms';
 import { Field } from './Field';
+import { FileButtons } from './FileButtons';
 import { FixForm } from './FixForm';
 import { SayForm } from './SayForm';
 import { Toggle } from './Toggle';
@@ -21,11 +22,12 @@ const SET_NAMES: Record<string, () => string> = { 'finance-options': () => t('Fi
 
 type Editing = { kind: 'term'; was?: Term } | { kind: 'fix'; at?: number } | { kind: 'say'; at?: number } | null;
 
-export function WordsPanel({ sets, words, english, stale, onSet, onTerm, onDropTerm, onFix, onDropFix, onSay, onDropSay, accent, stressMarks, onStressMarks, onTry, onApply }: {
+export function WordsPanel({ sets, words, english, stale, onSet, onTerm, onDropTerm, onFix, onDropFix, onSay, onDropSay, accent, stressMarks, onStressMarks, onTry, onLoad, onApply }: {
   sets: WordSet[]; words: BookWords; english: boolean; stale: number; onSet: (id: string, on: boolean) => void;
   onTerm: (term: Term, was?: string) => void; onDropTerm: (en: string) => void; onFix: (fix: Fix, at?: number) => void; onDropFix: (at: number) => void;
   onSay: (rule: SayRule, at?: number) => void; onDropSay: (at: number) => void;
   accent: boolean; stressMarks: boolean; onStressMarks: (on: boolean) => void; onTry: ((text: string) => void) | null;
+  onLoad: (loaded: BookWords) => void;
   onApply: () => void;
 }) {
   const [editing, setEditing] = useState<Editing>(null);
@@ -82,6 +84,9 @@ export function WordsPanel({ sets, words, english, stale, onSet, onTerm, onDropT
       </Field>
       <Field label={t('Stress')} hint={t('A capital letter marks the stress: коллЫ. Some voices obey a stress mark, others ignore it: switch on, press ▶ in a word and listen.')}>
         <Toggle label={t('Send stress marks to the voice')} checked={stressMarks} onChange={onStressMarks} />
+      </Field>
+      <Field label={t('File')} hint={t('The words of this book as a file, for another book or device. A loaded file is added to these words.')}>
+        <FileButtons words={words} onLoad={onLoad} />
       </Field>
     </div>
   );

@@ -11,6 +11,7 @@ export const FINANCE_OPTIONS: WordSet = {
   id: 'finance-options',
   name: 'Finance: options',
   pair: 'en-ru',
+  signs: ['option', 'strike', 'expiration', 'straddle', 'strangle', 'premium', 'spread'],
   terms: [
     { en: 'option', one: 'опцион' },
     { en: 'call', one: 'колл', verbToo: true },
