@@ -18,3 +18,14 @@ export function durationText(h: number, m: number): string {
   if (m > 0) return t('{m} min left', { m });
   return t('Less than a minute left');
 }
+
+/** The player's error code -> what to do. 'no-start' comes from the watchdog of the system speech port */
+export function speechErrorText(error: string): string {
+  switch (error) {
+    case 'no-start': return t('The browser voice did not start. Chrome on a Mac sometimes hangs its voice for every site until it is restarted: quit Chrome completely (⌘Q) and open it again, or open this page in Safari. Then press ▶.');
+    case 'not-allowed': return t('The browser did not allow the voice to start. Press ▶ again.');
+    case 'voice-unavailable':
+    case 'language-unavailable': return t('This voice is not available. Pick another voice in ⚙️ Settings and press ▶.');
+    default: return t('The voice stopped with an error: {error}. Press ▶ to try again.', { error });
+  }
+}
