@@ -100,6 +100,9 @@ bun run build        # dist/, with the pdf.js worker, the translation worker and
 - `src/doc` turns files into blocks and chapters (`pdf-doc.ts`, `pdf-clean.ts`, `pdf-images.ts`, `text.ts`), `src/app` holds the
   pure rules (sentences, the spoken form, voices, the player), `src/speech` the browser speech, `src/ui` the components
 - A real book can be checked locally, it prints counts only: `BOOK=/absolute/path/book.pdf bun test src/doc/book.test.ts`
+- Terms in translation (`src/app/words`): `bun scripts/words-check.ts /absolute/path/book.pdf` runs a book through the
+  real model with the finance terms protected and prints how often a stand-in is lost; samples go to the ignored
+  `books/words-check.txt`
 - Translation: `src/engine` (Opus-MT through transformers.js in a worker built by `scripts/engine.ts`, models of
   `src/engine/models.ts` served by the site itself from `models/`), `src/app/translation.ts` translates ahead of the
   reading. Opus-MT models by Helsinki-NLP, CC BY 4.0
