@@ -1,0 +1,65 @@
+# 🎧 Listen
+
+Listen to any text. Open a PDF or a text file, or paste text, and your browser reads it aloud in English or Russian.
+Free, no ads, no limits, no sign-in. Your files never leave your device.
+
+**Open it: https://daggerok.github.io/listen/**
+
+## How to use
+
+1. Open https://daggerok.github.io/listen/ on a computer or a phone
+2. Press **Open a file** and pick a PDF or a TXT file, or paste text into the box and press **Read aloud**
+3. Press ▶. The sentence being read is highlighted. Tap any sentence to start from it
+4. ⏮ and ⏭ go one sentence back or forward, the **1×** button changes the speed
+5. ⚙️ picks the English and the Russian voice. Each paragraph is read by the voice of its language
+6. Close the page whenever you like: the book and your place in it stay in this browser, press ▶ when you come back
+
+Good to know
+- The voices are the ones of your device or browser. On a Mac or an iPhone, more and better voices can be added in
+  the system settings (Accessibility, Spoken Content, System Voice, Manage Voices)
+- Voices marked 🌐 work online: the text goes to the company behind the voice (Google or Microsoft). Listen never
+  picks them by itself
+- A phone stops these voices when its screen locks, so Listen keeps the screen on while it reads (⚙️ to turn off)
+- Contents, Index, References and similar parts of a book are skipped when the book is read through; tap a sentence
+  there to read it anyway
+- A PDF made of page pictures (a scan) cannot be read yet
+
+Coming next: a library of books, better voices that keep playing with the phone locked, audio files to download,
+translation between English and Russian, more file types (EPUB, DOCX, FB2 and others), scans.
+
+## Как пользоваться (по-русски)
+
+1. Открой https://daggerok.github.io/listen/ на компьютере или телефоне
+2. Нажми **Открыть файл** и выбери PDF или TXT либо вставь текст в поле и нажми **Читать вслух**
+3. Нажми ▶. Предложение, которое читается, подсвечено. Нажми на любое предложение, чтобы читать с него
+4. ⏮ и ⏭ переходят на предложение назад или вперёд, кнопка **1×** меняет скорость
+5. В ⚙️ выбираются английский и русский голос. Каждый абзац читается голосом своего языка
+6. Закрывай страницу когда угодно: книга и место, где ты остановился, сохраняются в этом браузере
+
+Полезно знать
+- Голоса берутся из твоего устройства или браузера. На Mac и iPhone голоса лучше можно добавить в настройках
+  системы (Универсальный доступ, Устный контент, Голос системы, Управление голосами)
+- Голоса с 🌐 работают через интернет: текст уходит компании голоса (Google или Microsoft). Listen сам их не выбирает
+- Телефон глушит такие голоса, когда гаснет экран, поэтому Listen не даёт экрану погаснуть во время чтения
+- Содержание, указатель, литература и похожие части книги пропускаются при чтении подряд
+- PDF из картинок страниц (скан) пока прочитать нельзя
+
+## Developers
+
+Bun, Parcel, React 19, Tailwind 4, pdf.js. Everything runs in the browser; there is no server.
+
+```sh
+bun install -E
+bun run serve        # http://localhost:1234
+bun test             # unit tests and a UI smoke test on happy-dom (speech is stubbed, nothing sounds)
+bun run build        # dist/, with the pdf.js worker and a Content-Security-Policy
+```
+
+- `src/doc` turns files into blocks and chapters (`pdf-doc.ts`, `pdf-clean.ts`, `text.ts`), `src/app` holds the
+  pure rules (sentences, the spoken form, voices, the player), `src/speech` the browser speech, `src/ui` the components
+- A real book can be checked locally, it prints counts only: `BOOK=/absolute/path/book.pdf bun test src/doc/book.test.ts`
+- Books, their text and audio are never committed (`.gitignore`); local dumps go to `books/`
+
+## License
+
+MIT, see [LICENSE](LICENSE). pdf.js is Apache-2.0, React is MIT.

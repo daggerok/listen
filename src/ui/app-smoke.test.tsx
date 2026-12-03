@@ -1,0 +1,74 @@
+/// <reference types="bun" />
+/// <reference types="node" />
+/// <reference lib="esnext" />
+// UI smoke on happy-dom with a stubbed speechSynthesis (nothing sounds): paste text -> sentences on screen, ▶ speaks
+// the first sentence, a click on a sentence reads from there, the language button switches the UI, panels slide
+import { GlobalRegistrator } from '@happy-dom/global-registrator';
+import { afterAll, beforeAll, expect, test } from 'bun:test';
+
+const spoken: string[] = [];
+
+beforeAll(() => {
+  GlobalRegistrator.register({ url: 'http://localhost:1234/' });
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const mq = (q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} });
+  window.matchMedia = mq as unknown as typeof window.matchMedia;
+  globalThis.matchMedia = window.matchMedia;
+  class Utter { text: string; lang = ''; rate = 1; volume = 1; voice: unknown = null; onend: (() => void) | null = null; onerror: ((e: { error: string }) => void) | null = null; constructor(t: string) { this.text = t; } }
+  const synth = {
+    getVoices: () => [{ voiceURI: 'Alex', name: 'Alex', lang: 'en-US', localService: true, default: true }, { voiceURI: 'Milena', name: 'Milena', lang: 'ru-RU', localService: true, default: false }],
+    speak: (u: Utter) => { if (u.text.trim()) spoken.push(u.text); },
+    cancel: () => undefined,
+    addEventListener: () => undefined,
+  };
+  Object.assign(globalThis, { speechSynthesis: synth, SpeechSynthesisUtterance: Utter });
+  Object.assign(window, { speechSynthesis: synth, SpeechSynthesisUtterance: Utter });
+});
+afterAll(() => GlobalRegistrator.unregister());
+
+const wait = (ms = 5) => new Promise((r) => setTimeout(r, ms));
+
+test('paste, read, pick a sentence, switch language, open settings', async () => {
+  const { act } = await import('react');
+  const { createRoot } = await import('react-dom/client');
+  const { App } = await import('./App');
+  localStorage.clear();
+  document.body.innerHTML = '<div id="root"></div>';
+  const root = createRoot(document.getElementById('root') as HTMLElement);
+  await act(async () => { root.render(<App />); });
+
+  const area = document.querySelector('textarea') as HTMLTextAreaElement;
+  expect(area).toBeTruthy();
+  await act(async () => {
+    const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
+    set?.call(area, 'First sentence here. Second one follows.\n\nЭто русский абзац для проверки голоса.');
+    area.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  const readAloud = Array.from(document.querySelectorAll('button')).find((b) => b.textContent?.includes('Read aloud')) as HTMLButtonElement;
+  await act(async () => { readAloud.click(); });
+  expect(document.querySelectorAll('[data-s]').length).toBe(3);
+  expect(localStorage.getItem('listen-last')).toContain('First sentence here.');
+
+  const play = document.querySelector('[data-play]') as HTMLButtonElement;
+  await act(async () => { play.click(); await wait(); });
+  expect(spoken).toEqual(['First sentence here.']);
+  expect(document.querySelector('[data-play]')?.getAttribute('data-play')).toBe('playing');
+  expect(document.querySelector('.cur')?.textContent).toContain('First sentence here.');
+
+  const third = document.querySelector('[data-s="1:0"]') as HTMLElement;
+  await act(async () => { third.click(); await wait(); });
+  expect(spoken[spoken.length - 1]).toBe('Это русский абзац для проверки голоса.');
+  expect(JSON.parse(localStorage.getItem('listen-last-pos') ?? 'null')).toEqual({ block: 1, sent: 0 });
+
+  const langButton = document.querySelector('[data-lang-button]') as HTMLButtonElement;
+  await act(async () => { langButton.click(); });
+  expect(document.documentElement.lang).toBe('ru');
+  expect(document.querySelector('[data-play]')?.getAttribute('aria-label')).toBe('Пауза');
+
+  const gear = document.querySelector('[aria-controls="settings-wrap"]') as HTMLButtonElement;
+  await act(async () => { gear.click(); });
+  expect(document.getElementById('settings-wrap')?.className).toContain('open');
+  expect(localStorage.getItem('listen-panel-settings')).toBe('open');
+  expect(Object.keys(localStorage).every((k) => k.startsWith('listen'))).toBe(true);
+  await act(async () => { root.unmount(); });
+});

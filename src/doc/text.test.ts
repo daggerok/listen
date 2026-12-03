@@ -1,0 +1,49 @@
+/// <reference types="bun" />
+/// <reference lib="esnext" />
+import { expect, test } from 'bun:test';
+import { chaptersOfBlocks, decodeText, detectEncoding, joinLines, normalizeChars, plainToBlocks } from './text';
+
+const cp1251 = (s: string) => Uint8Array.from(Array.from(s).map((c) => { const k = c.charCodeAt(0); return k >= 0x410 && k <= 0x44f ? k - 0x410 + 0xc0 : k; }));
+
+test('encodings: BOM, UTF-8, windows-1251, Latin fallback', () => {
+  expect(detectEncoding(new Uint8Array([0xef, 0xbb, 0xbf, 0x41]))).toBe('utf-8');
+  expect(detectEncoding(new Uint8Array([0xff, 0xfe, 0x41, 0]))).toBe('utf-16le');
+  expect(detectEncoding(new TextEncoder().encode('Привет, мир'))).toBe('utf-8');
+  const ru = cp1251('Это обычный русский текст в старой кодировке, его надо прочитать правильно.');
+  expect(detectEncoding(ru)).toBe('windows-1251');
+  expect(decodeText(ru)).toBe('Это обычный русский текст в старой кодировке, его надо прочитать правильно.');
+  expect(detectEncoding(new Uint8Array([0x63, 0x61, 0x66, 0xe9]))).toBe('windows-1252');
+  expect(decodeText(new Uint8Array([0xef, 0xbb, 0xbf, 0x48, 0x69]))).toBe('Hi');
+});
+
+test('lines join: a word broken by a hyphen is glued, a real compound stays', () => {
+  expect(joinLines('the vola-', 'tility of')).toBe('the volatility of');
+  expect(joinLines('a well-', 'Known')).toBe('a well- Known');
+  expect(joinLines('end.', 'Next')).toBe('end. Next');
+  expect(normalizeChars('ofﬁce soft­hyphen')).toBe('office softhyphen');
+});
+
+test('plain text: blank lines split paragraphs, hard-wrapped lines are unwrapped, headings found', () => {
+  const wrapped = [
+    'Chapter 1',
+    '',
+    'This is a long line of a book that was wrapped at a fixed width by',
+    'an old text editor, so every line is about the same length as the',
+    'one before it and the paragraph has to be glued back into one.',
+    '',
+    'Short line one',
+    'Short line two',
+  ].join('\r\n');
+  const blocks = plainToBlocks(wrapped);
+  expect(blocks.map((b) => b.kind)).toEqual(['h', 'p', 'p', 'p']);
+  expect(blocks[1]?.text).toBe('This is a long line of a book that was wrapped at a fixed width by an old text editor, so every line is about the same length as the one before it and the paragraph has to be glued back into one.');
+  expect(plainToBlocks('# Title\n\nText.')[0]).toEqual({ kind: 'h', text: 'Title' });
+  expect(plainToBlocks('   \n\n  ')).toEqual([]);
+});
+
+test('chapters of plain text: chapter headings, else parts', () => {
+  const blocks = plainToBlocks('Intro text.\n\nChapter 1\n\nOne.\n\nChapter 2\n\nTwo.');
+  expect(chaptersOfBlocks(blocks, (n) => `Part ${n}`).map((c) => [c.title, c.start])).toEqual([['Part 0', 0], ['Chapter 1', 1], ['Chapter 2', 3]]);
+  const many = Array.from({ length: 320 }, (_, i) => ({ kind: 'p' as const, text: `P${i}.` }));
+  expect(chaptersOfBlocks(many, (n) => `Part ${n}`).map((c) => c.start)).toEqual([0, 150, 300]);
+});
