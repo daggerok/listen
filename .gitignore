@@ -12,3 +12,6 @@ books/
 *.fb2
 *.docx
 *.mp3
+
+# translation models, fetched by scripts/fetch-models.ts (CI: before the Pages build)
+models/

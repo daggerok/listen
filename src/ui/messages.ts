@@ -24,6 +24,7 @@ export function durationText(h: number, m: number): string {
 export function speechErrorText(error: string): string {
   switch (error) {
     case 'no-start': return t('The browser voice did not start. Chrome on a Mac sometimes hangs its voice for every site until it is restarted: quit Chrome completely (⌘Q) and open it again, or open this page in Safari. Then press ▶.');
+    case 'translate': return t('The translation stopped. Press ▶ to try again.');
     case 'not-allowed': return t('The browser did not allow the voice to start. Press ▶ again.');
     case 'voice-unavailable':
     case 'language-unavailable': return t('This voice is not available. Pick another voice in ⚙️ Settings and press ▶.');

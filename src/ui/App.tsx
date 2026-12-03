@@ -9,11 +9,14 @@ import { createPlayer, type PlayerState } from '../app/player';
 import { blockAtPage, chapterOf, Reading, type Pos } from '../app/reading';
 import { nextRate, readSettings, saveSettings, type Settings } from '../app/settings';
 import { stepStates } from '../app/steps';
+import { translatedReading, translationKey, TranslationJob, type JobState, type Texts } from '../app/translation';
 import { pickVoice } from '../app/voices';
 import { extractFile, extractPasted, type Labels } from '../doc';
 import { ExtractError, type Extracted, type ExtractProblem, type Lang } from '../doc/model';
 import { loadVoices, speechSupported, systemSpeech, voices as voicesStore } from '../speech/system';
 import { keepAwake } from '../speech/wake-lock';
+import { modelKept, modelProgress, workerTranslator } from '../engine/client';
+import { pairFor } from '../engine/models';
 import { ContentsPanel } from './ContentsPanel';
 import { HelpPanel } from './HelpPanel';
 import { Library } from './Library';
@@ -25,6 +28,7 @@ import { SlidePanel } from './SlidePanel';
 import { Steps } from './Steps';
 import { problemText, speechErrorText } from './messages';
 import { TextSize } from './TextSize';
+import { TranslateBar } from './TranslateBar';
 import { usePanel } from './usePanel';
 import { useStore } from './useStore';
 import { useLibrary } from './useLibrary';
@@ -32,6 +36,7 @@ import { useTheme } from './useTheme';
 
 const storage = (): Storage | undefined => { try { return globalThis.localStorage; } catch { return undefined; } };
 const idle = createStore<PlayerState>({ status: 'idle', pos: { block: 0, sent: 0 }, error: '' });
+const noJob = createStore<JobState>({ done: 0, all: 0, error: '', running: false });
 const labels = (): Labels => ({ front: t('Front matter'), part: (n) => (n === 0 ? t('Beginning') : t('Part {n}', { n })), pasted: t('Pasted text') });
 const themeLabel = (m: ThemeMode, dark: boolean): string =>
   m === 'light' ? t('Light theme. Click: dark theme')
@@ -77,27 +82,67 @@ export function App() {
   const [testError, setTestError] = useState('');
   const [started, setStarted] = useState(false);
 
-  const reading = useMemo(() => (doc ? new Reading(doc, readOptions(settingsRef.current, metaRef.current?.skips ?? {})) : null), [doc]);
+  const original = useMemo(() => (doc ? new Reading(doc, readOptions(settingsRef.current, metaRef.current?.skips ?? {})) : null), [doc]);
+
+  // the machine translation (plan section 6): chosen per text, its texts come from the library, the job translates
+  // the rest from where the listener is while it is read
+  const pair = doc ? pairFor(doc.lang) : null;
+  const [translated, setTranslated] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [texts, setTexts] = useState<{ key: string; texts: Texts } | null>(null);
+  const trKey = doc && pair && metaRef.current ? translationKey(metaRef.current.id, pair) : '';
+  useEffect(() => {
+    if (!translated || !trKey || texts?.key === trKey) return undefined;
+    let live = true;
+    const store = lib.store;
+    void (store ? store.getTexts(trKey).catch(() => null) : Promise.resolve(null)).then((got) => { if (live) setTexts({ key: trKey, texts: got ?? [] }); });
+    return () => { live = false; };
+  }, [translated, trKey, texts, lib.store]);
+  const trReading = useMemo(() => (translated && doc && pair && texts?.key === trKey
+    ? translatedReading(doc, pair, texts.texts, readOptions(settingsRef.current, metaRef.current?.skips ?? {})) : null), [translated, doc, pair, texts, trKey]);
+  const job = useMemo(() => {
+    if (!trReading || !original || !pair || !texts) return null;
+    const key = texts.key;
+    const store = lib.store;
+    return new TranslationJob(original, trReading, pair, texts.texts, workerTranslator, (all) => { store?.putTexts(key, all).catch(() => undefined); });
+  }, [trReading, original, pair, texts, lib.store]);
+  const jobStore = useStore(job?.state ?? noJob);
+  const jobState = job ? jobStore : null;
+  const model = useStore(modelProgress);
+  const reading = translated ? trReading ?? original : original;
+
   // options go in during render (not in an effect), so the Contents switches and the progress drawn in this same
   // render already see a skip switched a moment ago; setOptions is idempotent
-  useMemo(() => { reading?.setOptions(readOptions(settings, skips)); }, [reading, settings, skips]);
+  useMemo(() => { original?.setOptions(readOptions(settings, skips)); trReading?.setOptions(readOptions(settings, skips)); }, [original, trReading, settings, skips]);
 
   const player = useMemo(() => {
-    if (!reading || !speech) return null;
+    if (!reading || !speech || (translated && !trReading)) return null;
     const start = validPos(metaRef.current?.pos, reading.doc.blocks.length) ?? reading.start() ?? { block: 0, sent: 0 };
     return createPlayer(reading, speech, start, settingsRef.current.rate);
-  }, [reading, speech]);
+  }, [reading, speech, translated, trReading]);
   useEffect(() => () => player?.dispose(), [player]);
   const ps = useStore(player?.state ?? idle);
+  // the job runs while the translation is open, from the sentence being read; ▶ after an error starts it again
+  const posRef = useRef(ps.pos);
+  posRef.current = ps.pos;
+  useEffect(() => {
+    if (!job) return undefined;
+    job.start(posRef.current.block);
+    return () => job.stop();
+  }, [job]);
+  useEffect(() => {
+    if (job && ps.status === 'playing' && !jobState?.running && jobState && jobState.done < jobState.all) job.start(ps.pos.block);
+  }, [job, jobState, ps.status, ps.pos.block]);
 
   // the place in the document goes into its library record on every sentence
   useEffect(() => {
     const meta = metaRef.current;
     if (!player || !reading || !meta) return;
     const next: DocMeta = { ...meta, pos: ps.pos, progress: ps.status === 'ended' ? 1 : reading.progress(ps.pos) };
+    if (translated) next.translated = true; else delete next.translated;
     metaRef.current = next;
     lib.store?.putMeta(next).catch(() => undefined);
-  }, [player, reading, ps.pos, ps.status, lib.store]);
+  }, [player, reading, translated, ps.pos, ps.status, lib.store]);
   useEffect(() => { if (ps.status === 'playing') setStarted(true); }, [ps.status]);
   useEffect(() => { keepAwake(settings.keepAwake && ps.status === 'playing'); }, [settings.keepAwake, ps.status]);
   useEffect(() => { player?.setRate(settings.rate); }, [player, settings.rate]);
@@ -119,6 +164,12 @@ export function App() {
     player?.dispose();
     metaRef.current = meta;
     setSkips(meta.skips);
+    // the translation opens again only when its model is still in this browser, else it asks before downloading
+    setTranslated(false);
+    setAsking(false);
+    const p = meta.translated ? pairFor(d.lang) : null;
+    if (p) void modelKept(p).then((kept) => { if (metaRef.current?.id !== meta.id) return; if (kept) setTranslated(true); else setAsking(true); });
+    setTexts(null);
     setDoc(d);
     setStarted(false);
     setProblem(null);
@@ -235,6 +286,35 @@ export function App() {
     });
   };
 
+  // original or translation: the same paragraph in the other one, from its first sentence
+  const chooseText = useCallback((tr: boolean) => {
+    setAsking(false);
+    if (tr === translated) return;
+    const meta = metaRef.current;
+    const p = pairFor(doc?.lang ?? 'other');
+    if (!meta || !p) return;
+    const flip = () => {
+      player?.dispose();
+      const next: DocMeta = { ...meta, pos: { block: ps.pos.block, sent: 0 } };
+      if (tr) next.translated = true; else delete next.translated;
+      metaRef.current = next;
+      lib.store?.putMeta(next).catch(() => undefined);
+      setTranslated(tr);
+    };
+    if (!tr) { flip(); return; }
+    void modelKept(p).then((kept) => { if (kept) flip(); else setAsking(true); });
+  }, [translated, doc, player, ps.pos.block, lib.store]);
+  const download = useCallback(() => {
+    const meta = metaRef.current;
+    setAsking(false);
+    if (!meta) return;
+    player?.dispose();
+    const next: DocMeta = { ...meta, pos: { block: ps.pos.block, sent: 0 }, translated: true };
+    metaRef.current = next;
+    lib.store?.putMeta(next).catch(() => undefined);
+    setTranslated(true);
+  }, [player, ps.pos.block, lib.store]);
+
   const voiceError = ps.error || testError;
   const goPage = (page: number) => {
     if (!reading || !player) return;
@@ -317,6 +397,10 @@ export function App() {
                 <h1 className="flex-1 text-lg font-bold leading-tight sm:text-xl" lang={reading.doc.lang === 'other' ? undefined : reading.doc.lang}>{reading.doc.title}</h1>
                 <TextSize value={settings.textSize} onChange={(textSize) => changeSettings({ textSize })} />
               </div>
+              {pair && (
+                <TranslateBar pair={pair} translated={translated} asking={asking} model={translated ? model : null} job={jobState}
+                  onChoose={chooseText} onDownload={download} onCancel={() => setAsking(false)} />
+              )}
               {chapters.length > 1 && (
                 <div className="flex items-center gap-2">
                   <button type="button" className="btn sm" disabled={viewChapter <= 0} onClick={() => setViewChapter(viewChapter - 1)} aria-label={t('Previous chapter')} title={t('Previous chapter')}>‹</button>
@@ -333,7 +417,7 @@ export function App() {
                 </div>
               )}
             </div>
-            <Reader reading={reading} chapter={viewChapter} pos={ps.pos} follow={follow && viewChapter === playingChapter} onPick={pick} textSize={settings.textSize}
+            <Reader reading={reading} version={jobState?.done ?? 0} chapter={viewChapter} pos={ps.pos} follow={follow && viewChapter === playingChapter} onPick={pick} textSize={settings.textSize}
               onUserScroll={() => { scrolledAt.current = Date.now(); setFollow(false); }} />
           </>
         )}
@@ -341,7 +425,7 @@ export function App() {
 
       {reader && player && (
         <PlayerBar status={ps.status} rate={settings.rate} chapterTitle={chapters[playingChapter]?.title ?? reading.doc.title}
-          progress={ps.status === 'ended' ? 1 : reading.progress(ps.pos)} secondsLeft={ps.status === 'ended' ? 0 : reading.secondsLeft(ps.pos, settings.rate)}
+          waiting={!!ps.waiting} progress={ps.status === 'ended' ? 1 : reading.progress(ps.pos)} secondsLeft={ps.status === 'ended' ? 0 : reading.secondsLeft(ps.pos, settings.rate)}
           onToggle={toggle} onPrev={() => player.prev()} onNext={() => player.next()} onRate={() => changeSettings({ rate: nextRate(settings.rate) })} />
       )}
     </div>

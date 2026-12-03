@@ -15,7 +15,8 @@ export type SpeechPort = {
 };
 
 export type Status = 'idle' | 'playing' | 'paused' | 'ended';
-export type PlayerState = { status: Status; pos: Pos; error: string };
+/** waiting: playing, but the sentence is not translated yet */
+export type PlayerState = { status: Status; pos: Pos; error: string; waiting?: boolean };
 
 export type Player = {
   state: Store<PlayerState>;
@@ -39,6 +40,15 @@ export function createPlayer(reading: Reading, speech: SpeechPort, start: Pos, r
   function speakFrom(pos: Pos) {
     gen += 1;
     const mine = gen;
+    if (reading.isPending(pos.block)) {
+      set({ waiting: true });
+      reading.whenReady(pos.block).then(
+        () => { if (mine === gen) { set({ waiting: false }); speakFrom(pos); } },
+        (e: Error) => { if (mine === gen) { gen += 1; set({ status: 'paused', waiting: false, error: e.message || 'translate' }); } },
+      );
+      return;
+    }
+    if (state.get().waiting) set({ waiting: false });
     const lang = reading.langOf(pos.block);
     const chunks = toChunks(reading.spoken(pos));
     const say = (i: number) => {
@@ -65,6 +75,7 @@ export function createPlayer(reading: Reading, speech: SpeechPort, start: Pos, r
   function stopSpeech() {
     gen += 1;
     speech.cancel();
+    if (state.get().waiting) set({ waiting: false });
   }
 
   const player: Player = {

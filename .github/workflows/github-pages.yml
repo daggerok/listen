@@ -26,6 +26,12 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install -E
       - run: bun test
+      # the translation models (about 220 MB, src/engine/models.ts) are served by the site itself, checked by sha256
+      - uses: actions/cache@v6
+        with:
+          path: models
+          key: models-${{ hashFiles('src/engine/models.ts') }}
+      - run: bun run models
       - run: bun run build-github-pages
       - name: Setup Pages
         uses: actions/configure-pages@v6

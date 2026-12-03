@@ -63,6 +63,8 @@ export const RU_APP: Record<string, string> = {
   'Keys: Space plays and pauses, ← and → go one sentence back or forward.': 'Клавиши: пробел запускает и ставит на паузу, ← и → переходят на предложение назад или вперёд.',
   '📚 Library keeps every text you opened with its place; 📑 Contents shows the parts, switches them off and jumps to a page.':
     '📚 Библиотека хранит каждый открытый текст вместе с местом, где ты остановился; 📑 Содержание показывает части, выключает их и переходит на страницу.',
-  'Coming next: better voices that play with the phone locked, audio files to download, translation between English and Russian.':
-    'Скоро: голоса лучше, которые читают при заблокированном телефоне, аудиофайлы для скачивания, перевод между английским и русским.',
+  '🌐 under the title translates an English text into Russian or back, on this device, and reads the translation.':
+    '🌐 под названием переводит английский текст на русский или обратно прямо на этом устройстве и читает перевод.',
+  'Coming next: better voices that play with the phone locked, audio files to download.':
+    'Скоро: голоса лучше, которые читают при заблокированном телефоне, аудиофайлы для скачивания.',
 };

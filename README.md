@@ -16,6 +16,10 @@ Free, no ads, no limits, no sign-in. Your files stay on your device.
 6. Close the page whenever you like: the book and your place in it stay in this browser, press ▶ when you come back
 7. 📚 shows your texts: each one keeps its own place, 🗑️ deletes one. 📑 Contents lists the chapters with a switch to
    read or skip each one, and **Go to page** jumps to a page of a PDF
+8. Under the title of an English text press **🌐 Russian translation** (of a Russian one: **🌐 English translation**).
+   The first time it asks to download the translation model (about 112 MB, once). The text is translated on your
+   device paragraph by paragraph, ahead of the reading, and read by the voice of that language; **Original** switches
+   back. The translation is kept with the text. It is a machine translation (Opus-MT) and can be wrong
 
 Good to know
 - The voices are the ones of your device or browser. On a Mac or an iPhone, more and better voices can be added in
@@ -45,6 +49,10 @@ translation between English and Russian, more file types (EPUB, DOCX, FB2 and ot
 6. Закрывай страницу когда угодно: книга и место, где ты остановился, сохраняются в этом браузере
 7. 📚 показывает твои тексты: у каждого своё место, 🗑️ удаляет текст. 📑 Содержание показывает главы с переключателем
    «читать или пропускать», а **Перейти на страницу** открывает страницу PDF
+8. Под названием английского текста нажми **🌐 Перевод на русский** (у русского текста: **🌐 Перевод на английский**).
+   В первый раз Listen попросит скачать модель перевода (около 112 МБ, один раз). Текст переводится прямо на
+   устройстве, по абзацам, впереди чтения, и читается голосом этого языка; **Оригинал** возвращает исходный текст.
+   Перевод сохраняется вместе с текстом. Это машинный перевод (Opus-MT), в нём бывают ошибки
 
 Полезно знать
 - Голоса берутся из твоего устройства или браузера. На Mac и iPhone голоса лучше можно добавить в настройках
@@ -66,12 +74,16 @@ Bun, Parcel, React 19, Tailwind 4, pdf.js. Everything runs in the browser; there
 bun install -E
 bun run serve        # http://localhost:1234
 bun test             # unit tests and a UI smoke test on happy-dom (speech is stubbed, nothing sounds)
-bun run build        # dist/, with the pdf.js worker and a Content-Security-Policy
+bun run models       # once: the translation models into models/ (about 220 MB, checked by sha256)
+bun run build        # dist/, with the pdf.js worker, the translation worker and a Content-Security-Policy
 ```
 
 - `src/doc` turns files into blocks and chapters (`pdf-doc.ts`, `pdf-clean.ts`, `text.ts`), `src/app` holds the
   pure rules (sentences, the spoken form, voices, the player), `src/speech` the browser speech, `src/ui` the components
 - A real book can be checked locally, it prints counts only: `BOOK=/absolute/path/book.pdf bun test src/doc/book.test.ts`
+- Translation: `src/engine` (Opus-MT through transformers.js in a worker built by `scripts/engine.ts`, models of
+  `src/engine/models.ts` served by the site itself from `models/`), `src/app/translation.ts` translates ahead of the
+  reading. Opus-MT models by Helsinki-NLP, CC BY 4.0
 - Books, their text and audio are never committed (`.gitignore`); local dumps go to `books/`
 
 ## License

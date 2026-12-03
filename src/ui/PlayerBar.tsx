@@ -6,12 +6,13 @@ import { durationText } from './messages';
 
 // The bar at the bottom: previous and next sentence around a big play button, the speed chip, progress and time left.
 // Phone-first: one hand, targets of at least 44 px (plan section 5.3)
-export function PlayerBar({ status, progress, secondsLeft, rate, onToggle, onPrev, onNext, onRate, chapterTitle }: {
-  status: Status; progress: number; secondsLeft: number; rate: number; chapterTitle: string;
+export function PlayerBar({ status, waiting, progress, secondsLeft, rate, onToggle, onPrev, onNext, onRate, chapterTitle }: {
+  status: Status; waiting: boolean; progress: number; secondsLeft: number; rate: number; chapterTitle: string;
   onToggle: () => void; onPrev: () => void; onNext: () => void; onRate: () => void;
 }) {
   const playing = status === 'playing';
   const { h, m } = hm(secondsLeft);
+  const facts = waiting ? t('Translating this paragraph…') : `${Math.round(progress * 100)}% · ${durationText(h, m)}`;
   return (
     <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-slate-700 dark:bg-slate-900/95" data-player-bar>
       <div className="h-1 bg-slate-200 dark:bg-slate-700" role="progressbar" aria-label={t('Progress')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
@@ -21,7 +22,7 @@ export function PlayerBar({ status, progress, secondsLeft, rate, onToggle, onPre
         {/* on a phone an empty left column keeps the play button in the middle */}
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="hidden truncate text-sm font-medium sm:block">{chapterTitle}</span>
-          <span className="hidden text-xs text-slate-500 sm:block dark:text-slate-400">{Math.round(progress * 100)}% · {durationText(h, m)}</span>
+          <span className="hidden text-xs text-slate-500 sm:block dark:text-slate-400" data-waiting={waiting || undefined}>{facts}</span>
         </div>
         <div className="flex flex-none items-center justify-center gap-3">
           <button type="button" className="tb size-12 text-xl" title={t('Previous sentence')} aria-label={t('Previous sentence')} onClick={onPrev}>⏮</button>
@@ -36,7 +37,7 @@ export function PlayerBar({ status, progress, secondsLeft, rate, onToggle, onPre
           <button type="button" className="btn sm min-w-14 tabular-nums" onClick={onRate} title={t('Speed: click for the next one')} aria-label={t('Speed: click for the next one')} data-rate>{rate}×</button>
         </div>
       </div>
-      <div className="px-3 pb-1 text-center text-xs text-slate-500 sm:hidden dark:text-slate-400">{Math.round(progress * 100)}% · {durationText(h, m)}</div>
+      <div className="px-3 pb-1 text-center text-xs text-slate-500 sm:hidden dark:text-slate-400">{facts}</div>
     </div>
   );
 }
