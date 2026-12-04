@@ -1,5 +1,5 @@
 /// <reference lib="esnext" />
-// The drawn icons of the app, one file (the transport of the player and the logo): the emoji ▶ ⏸ ⏮ ⏭ look
+// The drawn icons of the app, one file (the transport of the player, save and load, the logo): the emoji ▶ ⏸ ⏮ ⏭ look
 // different on every system, these look the same everywhere and take the colour of their button
 import * as React from 'react';
 
@@ -17,6 +17,16 @@ const step = ({ size = 24, forward }: Step, children: React.ReactNode) => svg(si
 export const SentenceIcon = (p: Step) => step(p, <path d={`M15.5 6.6${A}`} />);
 export const ParagraphIcon = (p: Step) => step(p, <><path d={`M12 6.6${A}`} /><path d={`M20.5 6.6${A}`} /></>);
 export const ChapterIcon = (p: Step) => step(p, <><rect x="2.5" y="5.5" width="2.4" height="13" rx="1.2" /><path d={`M13.4 6.6${A}`} /><path d={`M21.5 6.6${A}`} /></>);
+
+// Save and load as line icons (pattern export-import-icons, owner 2026-12-04: "can we use some icon / emoji for that
+// instead of text button? text can be tooltipped"): an 18 px tray, the arrow down saves a file, the arrow up loads one;
+// the same drawings as every app of the owner
+const line = (size: number, children: React.ReactNode) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">{children}</svg>
+);
+const TRAY = 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4';
+export const ExportIcon = ({ size = 18 }: { size?: number }) => line(size, <><path d={TRAY} /><path d="M7 10l5 5 5-5" /><path d="M12 15V3" /></>);
+export const ImportIcon = ({ size = 18 }: { size?: number }) => line(size, <><path d={TRAY} /><path d="M17 8l-5-5-5 5" /><path d="M12 3v12" /></>);
 
 /** The mark of the app: the headphones of the favicon on the accent tile */
 export const Logo = ({ size = 32 }: { size?: number }) => (

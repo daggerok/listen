@@ -31,8 +31,8 @@ Free, no ads, no limits, no sign-in. Your files stay on your device.
    marks the stress). **Replace in the translation** fixes a wrong word in every case at once (звонки -> коллы),
    only in paragraphs whose English has the word you name. **Say as** next to a word changes only how the voice says
    it (▶ to listen), a rule says a text differently (П/Л as прибыль и убыток); **Send stress marks to the voice**
-   passes the stress you marked (коллЫ) to voices that obey it. **Save to a file** and **Load from a file** carry the
-   words to another book or device. A book full of option words turns the finance words on by itself and says so (**Turn off** undoes it)
+   passes the stress you marked (коллЫ) to voices that obey it. Under **File** the tray with the arrow down saves the words to a file,
+   the arrow up loads a file: they carry the words to another book or device. A book full of option words turns the finance words on by itself and says so (**Turn off** undoes it)
 
 Good to know
 - The voices are the ones of your device or browser. On a Mac or an iPhone, more and better voices can be added in

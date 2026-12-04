@@ -3,8 +3,10 @@ import { useRef, useState } from 'react';
 import { t } from '../app/i18n';
 import type { BookWords } from '../app/words/model';
 import { parseWordsFile, WORDS_FILE, wordsFile } from '../app/words/words-file';
+import { ExportIcon, ImportIcon } from './icons';
 
-// "Save to a file" and "Load from a file" of 📖 Words: the book's words as listen-words.json, for another book or device.
+// Save and load of 📖 Words as two icons (pattern export-import-icons: the tray with the arrow down saves, up loads; the
+// words are the tooltip and the aria-label): the book's words as listen-words.json, for another book or device.
 // A loaded file is added to the words the book has (onLoad merges); a file that is not one says so under the buttons
 export function FileButtons({ words, onLoad }: { words: BookWords; onLoad: (loaded: BookWords) => void }) {
   const input = useRef<HTMLInputElement>(null);
@@ -23,11 +25,13 @@ export function FileButtons({ words, onLoad }: { words: BookWords; onLoad: (load
     if (loaded) onLoad(loaded);
     setNote(loaded ? 'loaded' : 'bad');
   };
+  const saveLabel = t('Save: the words of this book as a file');
+  const loadLabel = t('Load: add the words of a file to these');
   return (
     <div className="flex flex-col gap-2" data-words-file>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn sm" data-words-save onClick={(e) => { e.currentTarget.blur(); setNote(''); save(); }}>💾 {t('Save to a file')}</button>
-        <button type="button" className="btn sm" data-words-load onClick={(e) => { e.currentTarget.blur(); setNote(''); input.current?.click(); }}>📂 {t('Load from a file')}</button>
+      <div className="-ml-[13px] flex flex-wrap gap-1">
+        <button type="button" className="tb" data-words-save title={saveLabel} aria-label={saveLabel} onClick={(e) => { e.currentTarget.blur(); setNote(''); save(); }}><ExportIcon /></button>
+        <button type="button" className="tb" data-words-load title={loadLabel} aria-label={loadLabel} onClick={(e) => { e.currentTarget.blur(); setNote(''); input.current?.click(); }}><ImportIcon /></button>
         <input ref={input} type="file" accept=".json,application/json" className="hidden" data-words-input
           onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void load(f); }} />
       </div>
