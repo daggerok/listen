@@ -472,7 +472,7 @@ export function App() {
             <span aria-hidden="true">{LANG_FLAGS[language]}</span><span className="tb-badge uppercase">{language}</span>
           </button>
           <button type="button" className="tb sun" onClick={theme.cycle} title={themeLabel(theme.mode, theme.systemDark)} aria-label={themeLabel(theme.mode, theme.systemDark)} data-theme-button={theme.mode}>
-            {icon.icon}{icon.auto && <span className="tb-badge">A</span>}
+            {icon.icon}{icon.auto && <span className="tb-badge" data-auto aria-hidden="true">A</span>}
           </button>
         </div>
         {reader && !alone && (

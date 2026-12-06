@@ -3,7 +3,7 @@
 // system follows matchMedia('(prefers-color-scheme: dark)'). Pattern of theme-utils in daggerok/youtube,
 // with its clock-based "auto" replaced by the OS setting. The inline script in src/index.html
 // repeats isDarkTheme(readThemeMode(...)) in a few lines; src/shared/theme-inline.test.ts keeps both in step.
-// Pattern theme-toggle (agentic .claude/docs/patterns/theme-toggle), copied from mykplan-adp shared/theme
+// Pattern theme-toggle (agentic .claude/docs/patterns/theme-toggle), copy of accounts src/shared/theme
 export const THEME_MODES = ['light', 'dark', 'system'] as const;
 export type ThemeMode = (typeof THEME_MODES)[number];
 export const THEME_KEY = 'listen-theme';
@@ -16,10 +16,10 @@ export const nextThemeMode = (m: ThemeMode): ThemeMode => (m === 'light' ? 'dark
 
 export const isDarkTheme = (m: ThemeMode, systemDark: boolean): boolean => (m === 'system' ? systemDark : m === 'dark');
 
-// light and dark show the icon of the other theme (a moon on the light page, a sun on the dark one);
-// system shows the current theme with an "A" badge
+// The icon is the theme in use (owner 2026-11-25 in accounts: "if I see some button it should represent what is enabled"):
+// a sun for light, a moon for dark, and for system the one the system shows now with an "A" badge
 export const themeIcon = (m: ThemeMode, systemDark: boolean): { icon: string; auto: boolean } =>
-  m === 'system' ? { icon: systemDark ? '🌙' : '☀', auto: true } : { icon: m === 'dark' ? '☀' : '🌙', auto: false };
+  m === 'system' ? { icon: systemDark ? '🌙' : '☀', auto: true } : { icon: m === 'dark' ? '🌙' : '☀', auto: false };
 
 // the button titles are translated literals in src/ui/App.tsx (themeLabel), so they live there
 

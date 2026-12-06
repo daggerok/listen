@@ -11,6 +11,7 @@ export function HelpPanel() {
     t('The book and your place in it stay in this browser: come back later and press ▶.'),
     t('📚 Library keeps every text you opened with its place; 📑 Contents shows the parts, switches them off and jumps to a page. On a wide screen the parts are also listed next to the text.'),
     t('🌐 in the top bar and under the title translates an English text into Russian or back, on this device, and reads the translation.'),
+    t('The ☀ or 🌙 button shows the theme in use. A click moves Light, then Dark, then Auto. An A on the icon means Auto: the page follows the theme of your system and changes with it at once. The choice is kept for this app only.'),
   ];
   return (
     <div className="flex max-w-prose flex-col gap-3 text-sm leading-relaxed">

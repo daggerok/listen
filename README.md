@@ -33,6 +33,7 @@ Free, no ads, no limits, no sign-in. Your files stay on your device.
    it (▶ to listen), a rule says a text differently (П/Л as прибыль и убыток); **Send stress marks to the voice**
    passes the stress you marked (коллЫ) to voices that obey it. Under **File** the tray with the arrow down saves the words to a file,
    the arrow up loads a file: they carry the words to another book or device. A book full of option words turns the finance words on by itself and says so (**Turn off** undoes it)
+9. The ☀ or 🌙 button in the top bar shows the theme in use. A click moves Light, then Dark, then Auto. An A on the icon means Auto: the page follows the theme of your system (macOS, Windows, phone) and changes with it at once, without a reload. The choice is kept for this app only
 
 Good to know
 - The voices are the ones of your device or browser. On a Mac or an iPhone, more and better voices can be added in
@@ -84,6 +85,7 @@ translation between English and Russian, more file types (EPUB, DOCX, FB2 and ot
    убыток»); **Передавать голосу знаки ударения** отдаёт отмеченное ударение (коллЫ) голосам, которые его слушаются.
    **Сохранить в файл** и **Загрузить из файла** переносят слова в другую книгу или на другое устройство. Книга, где
    много слов об опционах, сама включает финансовые слова и пишет об этом (**Выключить** отменяет)
+9. Кнопка ☀ или 🌙 в верхней панели показывает тему, которая включена. Нажатие переключает по кругу: светлая, тёмная, Авто. Буква A на значке значит Авто: страница берёт тему твоей системы (macOS, Windows, телефон) и меняется вместе с ней сразу, без перезагрузки. Выбор помнится только для этого приложения
 
 Полезно знать
 - Голоса берутся из твоего устройства или браузера. На Mac и iPhone голоса лучше можно добавить в настройках

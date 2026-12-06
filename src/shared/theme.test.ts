@@ -23,9 +23,9 @@ describe('theme', () => {
     expect(isDarkTheme('system', false)).toBe(false);
   });
 
-  test('icon shows the other theme, system shows the current one with A', () => {
-    expect(themeIcon('light', true)).toEqual({ icon: '🌙', auto: false });
-    expect(themeIcon('dark', false)).toEqual({ icon: '☀', auto: false });
+  test('icon shows the theme in use, system shows the current one with A', () => {
+    expect(themeIcon('light', true)).toEqual({ icon: '☀', auto: false });
+    expect(themeIcon('dark', false)).toEqual({ icon: '🌙', auto: false });
     expect(themeIcon('system', true)).toEqual({ icon: '🌙', auto: true });
     expect(themeIcon('system', false)).toEqual({ icon: '☀', auto: true });
   });
@@ -36,6 +36,7 @@ describe('theme', () => {
   test('storage: default system, junk ignored, throwing storage is safe', () => {
     expect(readThemeMode(undefined)).toBe(DEFAULT_THEME_MODE);
     expect(readThemeMode(memory({ [THEME_KEY]: 'auto' }))).toBe('system');
+    expect(readThemeMode(memory({ [THEME_KEY]: 'true' }))).toBe('system');
     expect(readThemeMode(memory({ [THEME_KEY]: 'dark' }))).toBe('dark');
     const boom = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } };
     expect(readThemeMode(boom)).toBe('system');
