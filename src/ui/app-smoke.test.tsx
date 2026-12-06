@@ -90,3 +90,31 @@ test('paste, read, pick a sentence, switch language, open settings', async () =>
   expect(Object.keys(localStorage).every((k) => k.startsWith('listen'))).toBe(true);
   await act(async () => { root.unmount(); });
 });
+
+test('theme: another tab saved a mode -> the page follows it and writes nothing; other keys change nothing; a removed key means system', async () => {
+  const { act } = await import('react');
+  const { createRoot } = await import('react-dom/client');
+  const { App } = await import('./App');
+  localStorage.clear();
+  document.body.innerHTML = '<div id="root"></div>';
+  const root = createRoot(document.getElementById('root') as HTMLElement);
+  await act(async () => { root.render(<App />); await wait(20); });
+  const button = () => document.querySelector('[data-theme-button]') as HTMLButtonElement;
+  expect(button().getAttribute('data-theme-button')).toBe('system');
+  const send = async (key: string, newValue: string | null) => act(async () => { window.dispatchEvent(new StorageEvent('storage', { key, newValue })); await wait(); });
+  await send('listen-theme', 'dark');
+  expect(document.documentElement.classList.contains('dark')).toBe(true);
+  expect(button().getAttribute('data-theme-button')).toBe('dark');
+  expect(button().textContent).toContain('🌙');
+  expect(localStorage.getItem('listen-theme')).toBeNull();
+  await send('other-theme', 'light');
+  expect(button().getAttribute('data-theme-button')).toBe('dark');
+  await send('listen-theme', 'light');
+  expect(document.documentElement.classList.contains('dark')).toBe(false);
+  expect(button().textContent).toContain('☀');
+  await send('listen-theme', null);
+  expect(button().getAttribute('data-theme-button')).toBe('system');
+  expect(button().textContent).toContain('A');
+  expect(localStorage.getItem('listen-theme')).toBeNull();
+  await act(async () => { root.unmount(); });
+});

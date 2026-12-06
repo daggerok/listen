@@ -61,6 +61,8 @@ export const RU_APP: Record<string, string> = {
   // help
   'The buttons around ▶ go back or forward: the nearest pair by a sentence, the next by a paragraph, the outer by a chapter. The 1× button changes the speed.':
     'Кнопки вокруг ▶ переходят назад или вперёд: ближняя пара на предложение, следующая на абзац, крайняя на главу. Кнопка 1× меняет скорость.',
+  'The ☀ or 🌙 button shows the theme in use. A click moves Light, then Dark, then Auto. An A on the icon means Auto: the page follows the theme of your system and changes with it at once. The choice is kept for this app only.':
+    'Кнопка ☀ или 🌙 показывает тему, которая включена. Нажатие переключает по кругу: светлая, тёмная, Авто. Буква A на значке значит Авто: страница берёт тему твоей системы и меняется вместе с ней сразу. Выбор помнится только для этого приложения.',
   'Keys: Space plays and pauses, ← and → go one sentence back or forward, Shift+← and Shift+→ one paragraph.':
     'Клавиши: пробел запускает и ставит на паузу, ← и → переходят на предложение назад или вперёд, Shift+← и Shift+→ на абзац.',
   '📚 Library keeps every text you opened with its place; 📑 Contents shows the parts, switches them off and jumps to a page. On a wide screen the parts are also listed next to the text.':
