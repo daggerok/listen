@@ -5,18 +5,13 @@
   "description": "Listen to any text: open a PDF or a text file, or paste text, and the browser reads it aloud in English or Russian. Free, no ads, no limits, no sign-in, nothing leaves the browser",
   "source": "src/index.html",
   "scripts": {
-    "clean": "rimraf -rf dist",
+    "clean": "rm -rf dist",
     "build-github-pages": "bun run build -- --public-url=/listen/",
     "preserve": "bun run worker",
     "serve": "parcel --no-cache --no-source-maps --dist-dir ./dist",
     "prebuild": "bun run clean",
     "build": "parcel build --no-cache --no-source-maps --dist-dir ./dist",
     "postbuild": "bun run worker && bun scripts/csp.ts",
-    "start": "pm2 start 'bun run serve' --name listen",
-    "restart": "pm2 restart listen",
-    "ps": "pm2 ps",
-    "logs": "pm2 logs",
-    "stop": "pm2 kill",
     "test": "bun test",
     "worker": "bun scripts/copy-worker.ts && bun scripts/engine.ts",
     "models": "bun scripts/fetch-models.ts"
@@ -43,9 +38,7 @@
     "buffer": "6.0.3",
     "happy-dom": "21.0.4",
     "parcel": "2.16.4",
-    "pm2": "7.1.3",
     "process": "0.11.10",
-    "rimraf": "6.1.4",
     "tailwindcss": "4.3.5"
   }
 }
