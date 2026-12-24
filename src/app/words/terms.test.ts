@@ -16,6 +16,12 @@ test('findTerms: longest first, plurals, possessive, capitals; not inside other 
   expect(en('A so-called recall of options.')).toEqual(['option+s']);
 });
 
+test('findTerms: "a lot of" is not the contract lot', () => {
+  expect(en('He lost a lot of money on calls.')).toEqual(['call+s']);
+  expect(en('A lot changed, a whole lot.')).toEqual([]);
+  expect(en('A lot size of 100, one lot, two lots.')).toEqual(['lot', 'lot', 'lot+s']);
+});
+
 test('findTerms: a term that is also a verb is skipped where it is a verb', () => {
   expect(en('He calls his broker and puts on a trade.')).toEqual([]);
   expect(en('The trader sold two calls.')).toEqual(['trader', 'call+s']);

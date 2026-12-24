@@ -18,6 +18,14 @@ const SCALE_ONLY = new RegExp(`${NUM}\\s?(тыс|млн|млрд)\\.?${NOT_LETTE
 const PERCENT = new RegExp(`${NUM}\\s?%`, 'g');
 const BARE_DOLL = new RegExp('(?<![\\p{L}])долл\\.?\\s?США', 'gu');
 
+// thousands commas kept from the English text ("$1,250,000") go: two groups or more are always thousands; one group
+// only as money without a scale, because "1,125 млрд" and "1,125%" are Russian decimals
+const THOUSANDS = /[1-9]\d{0,2}(?:,\d{3}){2,}(?!\d)/g;
+const DOLLAR_THOUSAND = /(\$\s?[1-9]\d{0,2}),(\d{3})(?!\d|,\d)(?!\s?(?:тыс|млн|млрд))/g;
+const WORD_THOUSAND = new RegExp('(?<![\\d,.])([1-9]\\d{0,2}),(\\d{3})(?=\\s?(?:долл|руб)(?![\\p{L}]))', 'gu');
+const plainThousands = (text: string): string =>
+  text.replace(THOUSANDS, (n) => n.replace(/,/g, '')).replace(DOLLAR_THOUSAND, '$1$2').replace(WORD_THOUSAND, '$1$2');
+
 const forms = (n: string, f: [string, string, string]) => pluralRu(n, f[0], f[1], f[2]);
 const scaled = (n: string, scale: string | undefined): string => (scale ? ` ${forms(n, SCALES[scale] as [string, string, string])}` : '');
 
@@ -25,7 +33,7 @@ const scaled = (n: string, scale: string | undefined): string => (scale ? ` ${fo
  * "1 процент"; a dot that ended the sentence stays */
 export function sayMoney(text: string): string {
   const end = (all: string, at: number, src: string) => (all.slice(-1) === '.' && /^\s*$/.test(src.slice(at + all.length)) ? '.' : '');
-  let s = text.replace(MONEY, (all: string, int: string, frac: string, scale: string | undefined, cur: string, at: number, src: string) => {
+  let s = plainThousands(text).replace(MONEY,(all: string, int: string, frac: string, scale: string | undefined, cur: string, at: number, src: string) => {
     const n = int + frac;
     const money = CURRENCY[cur] as [string, string, string];
     return `${n}${scaled(n, scale)} ${scale ? money[2] : forms(n, money)}${end(all, at, src)}`;

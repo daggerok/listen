@@ -30,11 +30,11 @@ export function findTerms(sentence: string, terms: Term[]): Hit[] {
       const at = m.index;
       const length = m[0].length;
       if (taken.some((h) => at < h.at + h.length && h.at < at + length)) continue;
-      if (term.verbToo) {
-        const before = (WORD_BEFORE.exec(sentence.slice(0, at))?.[1] ?? '').toLowerCase();
-        const after = (WORD_AFTER.exec(sentence.slice(at + length))?.[1] ?? '').toLowerCase();
-        if (VERB_BEFORE.indexOf(before) >= 0 || VERB_AFTER.indexOf(after) >= 0) continue;
-      }
+      const before = (WORD_BEFORE.exec(sentence.slice(0, at))?.[1] ?? '').toLowerCase();
+      const after = (WORD_AFTER.exec(sentence.slice(at + length))?.[1] ?? '').toLowerCase();
+      if (term.verbToo && (VERB_BEFORE.indexOf(before) >= 0 || VERB_AFTER.indexOf(after) >= 0)) continue;
+      // "a lot of money", "a whole lot" are not the contract lot; "a lot size" is
+      if (term.en.toLowerCase() === 'lot' && !m[2] && (before === 'a' || before === 'whole') && after !== 'size') continue;
       const first = m[0].charAt(0);
       taken.push({ at, length, term, plural: !!m[2], capital: first !== first.toLowerCase() });
     }
