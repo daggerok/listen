@@ -54,4 +54,11 @@ describe('sameBook and earlierCopy', () => {
     expect(earlierCopy(list, doc, 'new')?.id).toBe('old');
     expect(earlierCopy(list.slice(0, 3), doc, 'new')).toBeUndefined();
   });
+  test('a pasted text or a text file has no earlier copy, whatever its title', () => {
+    (['paste', 'txt'] as const).forEach((type) => {
+      const kept: DocMeta = { id: 'old', title: 'Weekly notes', lang: 'en', type, size: 1, addedAt: 0, openedAt: 0, pos: null, progress: 0, skips: {} };
+      const doc: Extracted = { title: 'Weekly notes', name: 'notes.txt', type, lang: 'en', blocks: now, chapters: [] };
+      expect(earlierCopy([kept], doc, 'new')).toBeUndefined();
+    });
+  });
 });

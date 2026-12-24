@@ -20,8 +20,11 @@ export function blockMap(old: Block[], now: Block[]): number[] {
   return old.map((b) => free.get(keyOf(b))?.shift() ?? -1);
 }
 
-/** The earlier copy of a book just opened: same title, type and page count, another id */
+/** The earlier copy of a PDF just opened: same title and page count, another id. Only a PDF: the text rules that
+ * change ids are the PDF ones, and the title of a pasted text is its first line, so two texts with the same first line
+ * (weekly notes) would replace each other */
 export function earlierCopy(list: DocMeta[], doc: Extracted, id: string): DocMeta | undefined {
+  if (doc.type !== 'pdf') return undefined;
   return list.find((m) => m.id !== id && m.type === doc.type && m.title === doc.title && (m.pages ?? 0) === (doc.pages ?? 0));
 }
 
