@@ -104,6 +104,7 @@ export function App() {
   const [unsaved, setUnsaved] = useState(false);
   const [extracting, setExtracting] = useState<{ done: number; all: number; step?: 'text' | 'pictures' } | null>(null);
   const [problem, setProblem] = useState<ExtractProblem | null>(null);
+  const [unread, setUnread] = useState(false); // a text of the library could not be read just now; it is still kept
   const [testError, setTestError] = useState('');
   const [started, setStarted] = useState(false);
 
@@ -252,12 +253,13 @@ export function App() {
     setDoc(d);
     setStarted(false);
     setProblem(null);
+    setUnread(false);
     setView('read');
     setCurrentId(storage(), meta.id);
   }, [player]);
 
   // a new file or text: into the library (the same text again keeps its place), then on screen
-  // a book stored before the text rules changed gets a new id: its earlier copy hands over place and translations
+  // a PDF stored before the text rules changed gets a new id: its earlier copy hands over place and translations
   // (src/app/carry.ts) and goes away once the new copy is stored
   const opened = useCallback(async (d: Extracted) => {
     moved.current = true;
@@ -281,7 +283,10 @@ export function App() {
   const openStored = useCallback(async (m: DocMeta) => {
     const store = lib.store;
     if (!store) return;
-    const d = await store.getDoc(m.id).catch(() => null);
+    setUnread(false);
+    let d: Extracted | null;
+    // a failed read says nothing about the text: only a record whose text is really gone leaves the list
+    try { d = await store.getDoc(m.id); } catch { setUnread(true); return; }
     if (!d) { await store.remove(m.id).catch(() => undefined); void lib.refresh(); return; }
     const meta = { ...m, openedAt: Date.now() };
     setUnsaved(false);
@@ -295,17 +300,20 @@ export function App() {
     void openStored(m);
   }, [doc, openStored]);
 
+  // the open text closes before it is deleted: its translation job writes its last paragraphs when it stops, and
+  // written after the delete they would stay in the browser for good
   const remove = useCallback(async (m: DocMeta) => {
-    await lib.store?.remove(m.id).catch(() => undefined);
     if (metaRef.current?.id === m.id) {
+      job?.stop();
       player?.dispose();
       metaRef.current = null;
       setDoc(null);
       setCurrentId(storage(), null);
       setView('home');
     }
+    await lib.store?.remove(m.id).catch(() => undefined);
     void lib.refresh();
-  }, [lib, player]);
+  }, [lib, player, job]);
 
   // first run: the document open last time opens again
   // (not when the user already went somewhere while the library was loading)
@@ -334,6 +342,7 @@ export function App() {
 
   const openFile = useCallback(async (f: File) => {
     setProblem(null);
+    setUnread(false);
     setExtracting({ done: 0, all: 0 });
     try {
       await opened(await extractFile(f, labels(), (done, all, step) => setExtracting({ done, all, step })));
@@ -511,6 +520,7 @@ export function App() {
       <main className="flex w-full flex-1 flex-col gap-4 px-3 py-5 sm:px-6 sm:py-8">
         {!speechSupported() && <Notice tone="bad">{t('This browser cannot read aloud. Try Chrome, Safari, Edge or Firefox.')}</Notice>}
         {problem && <Notice tone="warn" alert>{problemText(problem)}</Notice>}
+        {unread && <Notice tone="bad" alert data-unread>{t('This text could not be opened just now. It is still in your library: reload the page and try again.')}</Notice>}
         {extracting && (
           <p className="text-sm text-dim" role="status">
             {!extracting.all ? t('Opening the file') : extracting.step === 'pictures' ? t('Cutting out pictures: page {n} of {m} with pictures', { n: extracting.done, m: extracting.all }) : t('Reading page {n} of {m}', { n: extracting.done, m: extracting.all })}

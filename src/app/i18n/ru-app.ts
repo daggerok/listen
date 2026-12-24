@@ -9,6 +9,7 @@ export const RU_APP: Record<string, string> = {
   Contents: 'Содержание',
   'Open another text': 'Открыть другой текст',
   'This text could not be kept in this browser (no space left); it stays open until the page is closed.': 'Этот текст не получилось сохранить в браузере (нет места); он открыт, пока страница не закрыта.',
+  'This text could not be opened just now. It is still in your library: reload the page and try again.': 'Сейчас этот текст не получилось открыть. Он остался в библиотеке: перезагрузи страницу и попробуй ещё раз.',
   Help: 'Справка',
   Settings: 'Настройки',
   'Language: English (click for Russian)': 'Язык: русский (нажми для английского)',
