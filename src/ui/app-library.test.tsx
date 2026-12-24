@@ -26,8 +26,9 @@ beforeAll(() => {
 });
 afterAll(() => GlobalRegistrator.unregister());
 
-beforeEach(() => {
+beforeEach(async () => {
   localStorage.clear();
+  (await import('../app/i18n')).setLang('en'); // one language for all test files: another one may have left Russian
   const memory = memoryStore();
   keys = new Set();
   store = {
