@@ -129,3 +129,23 @@ for (const playing of [false, true]) {
     expect(localStorage.getItem('listen-current')).toBeNull();
   });
 }
+
+// a drop does not go through the library page, so nothing reads the list again on the way
+async function drop(text: string): Promise<void> {
+  await act(() => {
+    const e = new Event('drop', { cancelable: true });
+    Object.defineProperty(e, 'dataTransfer', { value: { files: [new File([text], 'notes.txt', { type: 'text/plain' })] } });
+    window.dispatchEvent(e);
+  });
+  await wait(30);
+}
+
+test('the open file dropped again keeps the place reached since the library was last read', async () => {
+  await open();
+  await drop(notes('Monday was fine.'));
+  await open(); // the list is read now, the place moves after it
+  await act(() => $('[data-s="3:0"]').click());
+  expect((await store.list())[0]?.pos).toEqual({ block: 3, sent: 0 });
+  await drop(notes('Monday was fine.'));
+  expect((await store.list()).map((m) => m.pos)).toEqual([{ block: 3, sent: 0 }]);
+});

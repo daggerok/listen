@@ -144,3 +144,9 @@ test('a kept translation with entities is shown clean', () => {
   const r = translatedReading(source().doc, 'en-ru', ['Правило &quot; Винер &quot;.'], opts);
   expect(r.doc.blocks[0]?.text).toBe('Правило «Винер».');
 });
+
+test('back into a paragraph not translated yet: its first sentence, never sentence -1', () => {
+  const doc = { title: 'T', lang: 'en' as const, blocks: [{ kind: 'p' as const, text: 'One. Two.' }, { kind: 'p' as const, text: 'Three.' }], chapters: [] };
+  const reading = translatedReading(doc, 'en-ru', [undefined, 'Три.'] as Texts, { equations: 'say' });
+  expect(reading.prev({ block: 1, sent: 0 })).toEqual({ block: 0, sent: 0 });
+});
