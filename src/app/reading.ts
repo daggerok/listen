@@ -165,7 +165,7 @@ export class Reading {
 
   prev(pos: Pos): Pos | null {
     if (pos.sent > 0) return { block: pos.block, sent: pos.sent - 1 };
-    for (let b = pos.block - 1; b >= 0; b -= 1) if (this.readable(b)) return { block: b, sent: this.sentences(b).length - 1 };
+    for (let b = pos.block - 1; b >= 0; b -= 1) if (this.readable(b)) return { block: b, sent: Math.max(0, this.sentences(b).length - 1) };
     return null;
   }
 

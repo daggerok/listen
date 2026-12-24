@@ -266,7 +266,8 @@ export function App() {
     const id = docId(d);
     const first = lib.list.length === 0;
     const store = lib.store;
-    const same = lib.list.find((m) => m.id === id);
+    // the open text has a newer record than the list, which is read only now and then
+    const same = metaRef.current?.id === id ? metaRef.current : lib.list.find((m) => m.id === id);
     const prev = same || !store ? undefined : earlierCopy(lib.list, d, id);
     const carried = prev && store ? await carryOver(store, prev, d, id).catch(() => null) : null;
     const meta = openedMeta(same ?? carried ?? undefined, d, id, byteSize(d), Date.now());
