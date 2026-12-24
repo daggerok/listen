@@ -9,7 +9,7 @@ import type { PdfItem } from './pdf-lines';
 export type Region = { items: PdfItem[]; until?: number };
 
 const MIN_GAP = 0.8; // of the font height: wider than a space of justified text, narrower than any real gutter
-const LOWER_START = new RegExp('^\\P{L}*\\p{Ll}', 'u');
+const LOWER_START = new RegExp('^[^\\p{L}\\p{N}]*\\p{Ll}', 'u'); // a cell such as "$500 (most" starts with a number
 
 const size = (i: PdfItem) => i.h || 8;
 const right = (i: PdfItem) => i.x + i.w;
@@ -33,7 +33,7 @@ function isProse(rows: PdfItem[][], h: number): boolean {
   return median(rows.map(widest)) >= h * 8
     && share(rows, (r) => widest(r) >= width * 0.6) >= 0.5
     && share(rows, (r) => LOWER_START.test(r.map((i) => i.str).join(' ').trim())) >= 0.25
-    && share(rows, hasWideGap) <= 0.3;
+    && share(rows, hasWideGap) <= 0.5;
 }
 
 /** A row against the right column's left edge x: null when it crosses the strip, else its two sides */
@@ -43,6 +43,22 @@ function sides(row: PdfItem[], x: number, gap: number): [PdfItem[], PdfItem[]] |
   const end = l.length ? Math.max.apply(null, l.map(right)) : -Infinity;
   if (end > x - 1 || (r.length && end > (r[0]?.x ?? 0) - gap)) return null;
   return [l, r];
+}
+
+/** Per row: is it in a band (rows between two crossing ones) with text on both sides? Short lines of a page in one
+ * column, such as the end of a paragraph above a table, have nothing on the right and must not vouch for the table */
+function inPairedBand(split: Array<[PdfItem[], PdfItem[]] | null>): boolean[] {
+  const out: boolean[] = [];
+  let from = 0;
+  for (let i = 0; i <= split.length; i++) {
+    if (split[i]) continue;
+    const band = split.slice(from, i);
+    const paired = band.some((s) => s?.[0].length) && band.some((s) => s?.[1].length);
+    band.forEach(() => out.push(paired));
+    if (i < split.length) out.push(false);
+    from = i + 1;
+  }
+  return out;
 }
 
 /** The left edge of the right column, null for a page in one column. Rows are sorted by x */
@@ -65,8 +81,10 @@ function rightColumn(rows: PdfItem[][], h: number): number | null {
   starts.forEach((n, x) => {
     if (n < 2) return;
     const split = rows.map((row) => sides(row, x, gap));
-    const l = split.map((s) => s?.[0] ?? []).filter((r) => r.length);
-    const r = split.map((s) => s?.[1] ?? []).filter((s) => s.length);
+    const paired = inPairedBand(split);
+    const both = split.filter((_, i) => paired[i]);
+    const l = both.map((s) => s?.[0] ?? []).filter((r) => r.length);
+    const r = both.map((s) => s?.[1] ?? []).filter((s) => s.length);
     const lines = Math.min(l.length, r.length);
     // a few split rows among full lines are a table or a formula, not columns
     const crossing = split.filter((s) => !s).length;

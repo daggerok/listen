@@ -59,6 +59,22 @@ test('a table is not two columns: short cells, words, rows among full lines', ()
   ]);
 });
 
+test('a table with cells of several lines is not two columns, short lines around it do not make it one', () => {
+  const cell = (lines: string[], x: number, y: number) => lines.map((l, i) => T(l, x, y - i * 12));
+  const row = (y: number, vix: string, all: string, a: string, b: string, tail: string) => [T(vix, 50, y), T(all, 110, y)].concat(cell([a, tail], 200, y), cell([b, tail], 340, y));
+  const table = (tail: string) => [
+    cell(['VIX', 'Level'], 50, 620), cell(['Maximum', 'Portfolio', 'Allocation'], 110, 620), cell(['Minimum Undefined', 'Risk Allocation'], 200, 620), cell(['Maximum Defined', 'Risk Allocation'], 340, 620),
+    row(570, '20', '$30,000', '$22,500 ($7,000 max', '$7,500 ($5,000 max', tail), row(540, '40', '$50,000', '$37,500 ($7,000 max', '$12,500 ($5,000 max', tail),
+  ].flat();
+  const text = wrap(`${LEFT} ends as shown in the made-up table below.`, 50, 700, 90);
+  const after = wrap(RIGHT, 50, 490, 90).concat(['1. The goal of a trade.', '2. The size of it.', 'and the rest of that.', '3. The price of it.'].map((s, i) => T(s, 50, 430 - i * 20)));
+  ['BPR per trade)', 'for one trade)'].forEach((tail) => {
+    const blocks = read(text.concat(table(tail), after));
+    expect(blocks.filter((b) => b[0] === 'table').length).toBe(1);
+    expect(blocks.find((b) => b[0] === 'table')?.[1]).toContain('20, $30,000, $22,500 ($7,000 max, $7,500 ($5,000 max');
+  });
+});
+
 test('a table inside one of two columns stays a table', () => {
   const table = [['Strike', 'Delta'], ['100', '0.50'], ['110', '0.30']].flatMap((r, i) => [T(r[0] ?? '', 310, 600 - i * 12), T(r[1] ?? '', 450, 600 - i * 12)]);
   const page = wrap(`${LEFT} ends. ${LEFT} ends.`, 50, 700, 48).concat(wrap(RIGHT, 310, 700, 48), table);
@@ -66,11 +82,11 @@ test('a table inside one of two columns stays a table', () => {
 });
 
 test('an outline entry and a picture of the right column are placed there', () => {
-  const page = wrap(LEFT + ' ends.', 50, 700, 48).concat(wrap(LEFT + ' stops.', 50, 640, 48), [T('Second Part', 310, 700, 14)], wrap(RIGHT, 310, 670, 48));
+  const page = wrap(LEFT + ' ends.', 50, 700, 48).concat(wrap(LEFT + ' stops.', 50, 620, 48), [T('Second Part', 310, 700, 14)], wrap(RIGHT, 310, 670, 48));
   const blocks: Block[] = toBlocks([pageLines(page, 1)], 10);
   expect(blocks.map((b) => b.kind)).toEqual(['p', 'p', 'h', 'p']);
   expect(chaptersFromOutline([{ title: 'Second Part', page: 1, y: 712, x: 310, level: 1 }], blocks, 'Front').map((c) => c.start)).toEqual([0, 2]);
   const fig = { img: new Blob(['x']), w: 100, h: 50 };
-  placeFigures(blocks, [{ page: 1, top: 690, left: 320, fig }, { page: 1, top: 660, left: 60, fig }]);
+  placeFigures(blocks, [{ page: 1, top: 690, left: 320, fig }, { page: 1, top: 640, left: 60, fig }]);
   expect(blocks.map((b) => b.figs?.length ?? 0)).toEqual([0, 1, 0, 1]);
 });

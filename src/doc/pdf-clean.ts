@@ -176,7 +176,8 @@ export function skipByTitle(title: string): boolean {
 
 /**
  * Outline entries (already resolved to a page and a y) -> chapters: each starts at the first block on its page at or
- * below its y (blocks carry page and y), the left column left out when the entry points into the right one. Pages before the first entry become a skipped front part
+ * below its y (blocks carry page and y), the left column left out when the entry points into the right one. Pages before
+ * the first entry become a skipped front part
  */
 export function chaptersFromOutline(entries: OutlineEntry[], blocks: Block[], front: string): Chapter[] {
   const out: Chapter[] = [];
