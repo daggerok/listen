@@ -31,6 +31,21 @@ test('sayMoney: dollars, roubles, scales and percents in words, no abbreviation 
   expect(sayMoney('без денег')).toBe('без денег');
 });
 
+test('sayMoney: thousands commas of the English text are not a decimal point', () => {
+  expect(sayMoney('Цена $1,250,000 за дом')).toBe('Цена 1250000 долларов за дом');
+  expect(sayMoney('Счёт $25,000.')).toBe('Счёт 25000 долларов.');
+  expect(sayMoney('Счёт $25,000, а долг 1,000 долл. США')).toBe('Счёт 25000 долларов, а долг 1000 долларов');
+  expect(sayMoney('выручка $1,250,000.50')).toBe('выручка 1250000.50 доллара');
+  expect(sayMoney('рост 1,125% и $1,125 млрд, 0,125 руб.')).toBe('рост 1,125 процента и 1,125 миллиарда долларов, 0,125 рубля.');
+});
+
+test('speakable: a spaced dash in running text is a pause, not a minus', () => {
+  expect(speakable('The war killed many – 20 million people died.', 'en')).toBe('The war killed many, 20 million people died.');
+  expect(speakable('Население города – 20 тысяч человек.', 'ru')).toBe('Население города, 20 тысяч человек.');
+  expect(speakable('– 5 минут, и всё', 'ru')).toBe(', 5 минут, и всё');
+  expect(speakable('a loss of –$400 and P/L: - 400', 'en')).toBe('a loss of minus $400 and P/L: minus 400');
+});
+
 test('sayLetters: a single letter in brackets by its Russian name, Cyrillic look-alikes too', () => {
   expect(sayLetters('105 долларов (K), а')).toBe('105 долларов, ка,, а');
   expect(sayLetters('цена (S) и (К)')).toBe('цена, эс, и, ка,');
