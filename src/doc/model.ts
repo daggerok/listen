@@ -14,7 +14,10 @@ export type Figure = { img: Blob; w: number; h: number; em?: number };
 export type Block = {
   kind: BlockKind; text: string; page?: number; y?: number; figs?: Figure[]; figsAfter?: Figure[];
   formula?: string; pic?: Figure; box?: { x1: number; y1: number; x2: number; y2: number };
+  until?: number; // a block of a left column: where the right column starts (only while extracting)
 };
+/** The block sits in a left column and x is in the right one */
+export const isLeftOf = (b: Block, x: number | undefined): boolean => b.until !== undefined && x !== undefined && x >= b.until - 2;
 /** start = index of the first block; skip = not read aloud unless switched on (Contents, Index, ...) */
 export type Chapter = { title: string; start: number; level: 1 | 2; skip: boolean };
 

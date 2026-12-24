@@ -4,7 +4,7 @@
 // is that square through the transform. Boxes too small (icons, bullets), covering the page (backgrounds, scans) or
 // at the same place on many pages (logos) are left out. A kept picture goes in front of the block that follows it on
 // the page, so block numbers (the place in the book, translations) do not move
-import type { Block, Figure } from './model';
+import { isLeftOf, type Block, type Figure } from './model';
 
 /** PDF units, origin at the bottom left of the page */
 export type Box = { x1: number; y1: number; x2: number; y2: number };
@@ -80,9 +80,9 @@ export function keepBoxes(pages: Box[][], size: Array<[number, number]>): Box[][
 
 /** Pictures with their page and top (y of the box top, PDF units) -> attached in front of the next block: the first
  * block on the same page below the picture's top, else the first block of a later page, else after the last block */
-export function placeFigures(blocks: Block[], figures: Array<{ page: number; top: number; fig: Figure }>): void {
-  figures.forEach(({ page, top, fig }) => {
-    const at = blocks.findIndex((b) => (b.page ?? 0) > page || ((b.page ?? 0) === page && (b.y ?? 0) < top));
+export function placeFigures(blocks: Block[], figures: Array<{ page: number; top: number; left?: number; fig: Figure }>): void {
+  figures.forEach(({ page, top, left, fig }) => {
+    const at = blocks.findIndex((b) => (b.page ?? 0) > page || ((b.page ?? 0) === page && (b.y ?? 0) < top && !isLeftOf(b, left)));
     const target = blocks[at < 0 ? blocks.length - 1 : at];
     if (!target) return;
     if (at < 0) target.figsAfter = [...(target.figsAfter ?? []), fig];

@@ -49,7 +49,7 @@ export function decodeText(bytes: Uint8Array): string {
 }
 
 const SENTENCE_END = /[.!?…:;"»”')\]]$/;
-const CHAPTER_WORD = /^(chapter|part|book|prologue|epilogue|introduction|preface|глава|часть|книга|пролог|эпилог|введение|предисловие)\b/i;
+const CHAPTER_WORD = /^(chapter|part|book|prologue|epilogue|introduction|preface|глава|часть|книга|пролог|эпилог|введение|предисловие)(?![a-zа-яё0-9_])/i; // no \b: it knows Latin letters only
 // Unicode letter classes need the u flag; built with new RegExp because the owner's IDE checks files as ES5, where a
 // /.../u literal is an error (TS1501)
 const LETTER_HYPHEN_END = new RegExp('\\p{L}-$', 'u');
@@ -78,6 +78,25 @@ function isHardWrapped(lines: string[]): boolean {
   return near >= (lines.length - 1) * 0.7;
 }
 
+const SHORTEST_WRAP = 40; // a shorter line is a line of its own (a list, an address, a verse)
+const LONGEST_WRAP = 100; // a longer one is a whole paragraph, nobody wraps that wide
+const OWN_LINE = /^([-–—*•]|\d+[.)])\s/; // a list item or a line of a dialogue
+
+// a paragraph of two lines: wrapped when the second goes on in lowercase, or when its first word had no room on the
+// first line at the width the rest of the document is wrapped at (0 = not known)
+function isWrappedPair(a: string, b: string, width: number): boolean {
+  if (a.length < SHORTEST_WRAP || a.length > LONGEST_WRAP || b.length > LONGEST_WRAP || OWN_LINE.test(b)) return false;
+  if (LOWER_START.test(b) && !/[.!?…]$/.test(a)) return true;
+  return width > 0 && a.length + 1 + (b.split(' ', 1)[0] ?? '').length >= width * 0.95;
+}
+
+/** The width a document is wrapped at: the middle one of its paragraphs that are surely wrapped, 0 when there are none */
+function wrapWidth(paras: string[][]): number {
+  const widths = paras.filter((l) => (l.length === 2 ? isWrappedPair(l[0] ?? '', l[1] ?? '', 0) : isHardWrapped(l)))
+    .map((l) => Math.max.apply(null, l.map((x) => x.length))).sort((a, b) => a - b);
+  return widths[Math.floor(widths.length / 2)] ?? 0;
+}
+
 function isHeading(text: string): boolean {
   if (text.length > 80 || SENTENCE_END.test(text)) return false;
   return CHAPTER_WORD.test(text) || /^#{1,3}\s/.test(text) || (text === text.toUpperCase() && UPPER3.test(text));
@@ -87,10 +106,11 @@ function isHeading(text: string): boolean {
 export function plainToBlocks(raw: string): Block[] {
   const text = normalizeChars(raw.replace(/\r\n?/g, '\n')).replace(/\t/g, ' ');
   const blocks: Block[] = [];
-  text.split(/\n\s*\n/).forEach((para) => {
-    const lines = para.split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const paras = text.split(/\n\s*\n/).map((para) => para.split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean));
+  const width = wrapWidth(paras);
+  paras.forEach((lines) => {
     if (!lines.length) return;
-    const parts = isHardWrapped(lines) ? [lines.reduce(joinLines, '')] : lines;
+    const parts = isHardWrapped(lines) || (lines.length === 2 && isWrappedPair(lines[0] ?? '', lines[1] ?? '', width)) ? [lines.reduce(joinLines, '')] : lines;
     parts.forEach((p) => {
       const heading = parts.length === 1 && isHeading(p);
       blocks.push({ kind: heading ? 'h' : 'p', text: heading ? p.replace(/^#{1,3}\s+/, '') : p });

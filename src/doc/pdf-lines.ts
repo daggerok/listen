@@ -1,10 +1,12 @@
 /// <reference lib="esnext" />
 // PDF text items -> lines (pure, no pdf.js): items on one baseline become one line, left to right. Grouping follows
 // credit-cards-reports src/pdf-text.ts; here a line also keeps its height, left edge and width for the cleanup rules
+import { regions } from './pdf-columns';
+
 export type PdfItem = { str: string; x: number; y: number; w: number; h: number };
 /** y = baseline from the page bottom (PDF units), h = font height; cells only when the line has gaps wider than two
- * font heights (a table row): its texts between those gaps */
-export type Line = { text: string; x: number; y: number; w: number; h: number; page: number; cells?: string[]; spans?: Array<[number, number]> };
+ * font heights (a table row): its texts between those gaps; until: a line of a left column, where the right one starts */
+export type Line = { text: string; x: number; y: number; w: number; h: number; page: number; cells?: string[]; spans?: Array<[number, number]>; until?: number };
 
 type RawItem = { str?: unknown; transform?: number[]; width?: number; height?: number };
 
@@ -19,9 +21,9 @@ export function toPdfItems(items: unknown[]): PdfItem[] {
   return out;
 }
 
-/** One page's items -> lines, top to bottom */
-export function pageLines(items: PdfItem[], page: number): Line[] {
-  const sorted = items.filter((i) => i.str.trim()).sort((a, b) => b.y - a.y || a.x - b.x);
+/** Items on one baseline -> a row sorted by x, rows top to bottom */
+function toRows(items: PdfItem[]): PdfItem[][] {
+  const sorted = items.slice().sort((a, b) => b.y - a.y || a.x - b.x);
   const rows: PdfItem[][] = [];
   sorted.forEach((item) => {
     const row = rows[rows.length - 1];
@@ -30,8 +32,14 @@ export function pageLines(items: PdfItem[], page: number): Line[] {
     if (row && first && Math.abs(first.y - item.y) <= tolerance) row.push(item);
     else rows.push([item]);
   });
-  return rows.map((row) => {
-    row.sort((a, b) => a.x - b.x);
+  rows.forEach((row) => row.sort((a, b) => a.x - b.x));
+  return rows;
+}
+
+/** One page's items -> lines in reading order: top to bottom, a left column before the right one (pdf-columns.ts) */
+export function pageLines(items: PdfItem[], page: number): Line[] {
+  const out: Line[] = [];
+  regions(toRows(items.filter((i) => i.str.trim()))).forEach((region) => toRows(region.items).forEach((row) => {
     let text = '';
     let end = -Infinity;
     let h = 0;
@@ -52,8 +60,10 @@ export function pageLines(items: PdfItem[], page: number): Line[] {
     const line: Line = { text: text.replace(/\s+/g, ' ').trim(), x, y: row[0]?.y ?? 0, w: end - x, h, page };
     const parts = cells.map((c) => c.replace(/\s+/g, ' ').trim()).filter(Boolean);
     if (parts.length > 1) { line.cells = parts; if (spans.length === parts.length) line.spans = spans.map(([a, b]) => [a, b - a]); }
-    return line;
-  });
+    if (region.until !== undefined) line.until = region.until;
+    out.push(line);
+  }));
+  return out;
 }
 
 /** The font height that carries the most characters: the body text */
