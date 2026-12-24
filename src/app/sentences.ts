@@ -2,6 +2,7 @@
 // Sentences of a block (plan section 3): Intl.Segmenter splits, own rules merge the splits it gets wrong (after
 // abbreviations and initials). The segmenter is injected so the merge rules are tested with fixed segments
 import type { Lang } from '../doc/model';
+import { toChunks } from './chunks';
 
 export type Segment = (text: string, lang: Lang) => string[];
 
@@ -50,6 +51,12 @@ const intlSegment: Segment = (text, lang) => {
   return out;
 };
 
+// A text without punctuation (a transcript) is one endless sentence: pause goes back to its start, and the translation
+// model reads only 512 tokens of it. A token is at least one character, so 500 characters always fit
+const LONGEST = 500;
+const PIECE = 250; // about 15 seconds of speech
+
+/** Sentences of a block; one longer than LONGEST is cut into pieces at ; : , or a space */
 export function splitSentences(text: string, lang: Lang, segment: Segment = intlSegment): string[] {
-  return mergeSegments(segment(text, lang), lang);
+  return mergeSegments(segment(text, lang), lang).flatMap((s) => (s.length > LONGEST ? toChunks(s, PIECE) : [s]));
 }

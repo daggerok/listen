@@ -1,7 +1,7 @@
 /// <reference lib="esnext" />
 // Cleanup rules of PDF lines (pure, plan section 2): running headers, footers, page numbers and watermark lines go,
 // lines become paragraphs and headings, the outline becomes chapters
-import type { Block, Chapter } from './model';
+import { isLeftOf, type Block, type Chapter } from './model';
 import type { Line } from './pdf-lines';
 import { isFormulaLine, linesBox, TRAILING_LABEL, withoutLabel } from './pdf-formula';
 import { joinLines, normalizeChars } from './text';
@@ -60,6 +60,9 @@ export function tableRuns(lines: Line[]): Map<number, number> {
   return runs;
 }
 
+/** Where a block is: the place of its first line */
+const placeOf = (l: Line): Pick<Block, 'page' | 'y' | 'until'> => (l.until === undefined ? { page: l.page, y: l.y } : { page: l.page, y: l.y, until: l.until });
+
 function median(xs: number[]): number {
   if (!xs.length) return 0;
   const s = xs.slice().sort((a, b) => a - b);
@@ -68,8 +71,8 @@ function median(xs: number[]): number {
 
 /**
  * Lines of all pages -> blocks. A new paragraph starts where the gap to the line above is over 1.25 x the usual gap
- * of the page, or the font changes between body and heading size; a paragraph goes on across a page break when its
- * last line does not end a sentence. A line at least 1.25 x the body height is a heading (consecutive heading lines
+ * of the page, or the font changes between body and heading size; a paragraph goes on across a page or column break when
+ * its last line does not end a sentence. A line at least 1.25 x the body height is a heading (consecutive heading lines
  * join); a lone "(1.9)" is an equation label; "Figure 1.2 ..." a caption; 3 or more rows of short cells a table.
  * A caption goes on over its next lines while they keep its spacing and, set in a font other than the body's, its font
  * height, or, in the body font, until it ends a sentence (owner 2026-12-03: "Figure 1.7 ... of the particle" lost its
@@ -95,14 +98,16 @@ export function toBlocks(pages: Line[][], body: number): Block[] {
       const run = runs.get(i);
       if (run !== undefined) {
         const rows = lines.slice(i, run).map((l) => rowText((l.cells ?? []).map(normalizeChars)));
-        blocks.push({ kind: 'table', text: rows.join('. ') + '.', page: line.page, y: line.y });
+        blocks.push({ kind: 'table', text: rows.join('. ') + '.', ...placeOf(line) });
         tableEnd = run;
         close();
         return;
       }
       const text = normalizeChars(line.text);
       if (!text) return;
-      const prev = i > 0 ? lines[i - 1] : undefined;
+      // the top of the next column follows the bottom of the one before it the way a new page does
+      const above = i > 0 ? lines[i - 1] : undefined;
+      const prev = above && line.y - above.y <= body ? above : undefined;
       const heading = line.h >= body * 1.25;
       const lastBlock = blocks[blocks.length - 1];
       const near = (b: Block | undefined): b is Block => !!b && b.kind === 'equation' && b.page === line.page
@@ -110,7 +115,7 @@ export function toBlocks(pages: Line[][], body: number): Block[] {
       if (EQUATION_LABEL.test(text)) {
         // the number of the formula just before, on its baseline
         if (near(lastBlock) && lastBlock.formula !== undefined && !lastBlock.text) { lastBlock.text = text.slice(1, -1); return; }
-        blocks.push({ kind: 'equation', text: text.slice(1, -1), page: line.page, y: line.y });
+        blocks.push({ kind: 'equation', text: text.slice(1, -1), ...placeOf(line) });
         return; // an equation label sits inside a paragraph: the paragraph goes on after it
       }
       if (!heading && isFormulaLine(text)) {
@@ -128,14 +133,14 @@ export function toBlocks(pages: Line[][], body: number): Block[] {
           open = into;
           return;
         }
-        open = { kind: 'equation', text: label, formula: ftext, page: line.page, y: line.y, box };
+        open = { kind: 'equation', text: label, formula: ftext, ...placeOf(line), box };
         blocks.push(open);
         return;
       }
       const last: Block | null = open;
       if (heading) {
         if (last && last.kind === 'h' && prev && prev.h >= body * 1.25) { last.text = joinLines(last.text, text); return; }
-        open = { kind: 'h', text, page: line.page, y: line.y };
+        open = { kind: 'h', text, ...placeOf(line) };
         blocks.push(open);
         return;
       }
@@ -147,7 +152,7 @@ export function toBlocks(pages: Line[][], body: number): Block[] {
       const newPara = !last || last.kind !== 'p'
         || (prev ? gap > usual * 1.25 || prev.h >= body * 1.25 : SENTENCE_END.test(last.text));
       if (newPara || CAPTION.test(text)) {
-        open = { kind: CAPTION.test(text) ? 'caption' : 'p', text, page: line.page, y: line.y };
+        open = { kind: CAPTION.test(text) ? 'caption' : 'p', text, ...placeOf(line) };
         blocks.push(open);
         return;
       }
@@ -159,7 +164,8 @@ export function toBlocks(pages: Line[][], body: number): Block[] {
   return blocks;
 }
 
-export type OutlineEntry = { title: string; page: number; y: number | null; level: 1 | 2 };
+/** x: the left edge the entry points at, when it names one */
+export type OutlineEntry = { title: string; page: number; y: number | null; x?: number; level: 1 | 2 };
 
 const SKIP_TITLES = /^(contents|table of contents|index|subject index|references|bibliography|glossary|copyright|about the author|about the publisher|license agreement|end user license agreement|eula|acknowledg(e)?ments|содержание|оглавление|указатель|предметный указатель|литература|список литературы|библиография|глоссарий|благодарности)$/;
 
@@ -170,12 +176,12 @@ export function skipByTitle(title: string): boolean {
 
 /**
  * Outline entries (already resolved to a page and a y) -> chapters: each starts at the first block on its page at or
- * below its y (blocks carry page and y). Pages before the first entry become a skipped front part
+ * below its y (blocks carry page and y), the left column left out when the entry points into the right one. Pages before the first entry become a skipped front part
  */
 export function chaptersFromOutline(entries: OutlineEntry[], blocks: Block[], front: string): Chapter[] {
   const out: Chapter[] = [];
   entries.forEach((e) => {
-    let start = blocks.findIndex((b) => (b.page ?? 0) > e.page || ((b.page ?? 0) === e.page && (e.y === null || (b.y ?? 0) <= e.y + 2)));
+    let start = blocks.findIndex((b) => (b.page ?? 0) > e.page || ((b.page ?? 0) === e.page && (e.y === null || ((b.y ?? 0) <= e.y + 2 && !isLeftOf(b, e.x)))));
     if (start < 0) return;
     // the heading block that carries the entry's own title is the start, when it sits right there
     const key = titleKey(e.title);

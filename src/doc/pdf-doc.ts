@@ -30,7 +30,8 @@ async function resolveOutline(doc: PdfDoc): Promise<OutlineEntry[]> {
           const page = typeof ref === 'number' ? ref + 1 : (await doc.getPageIndex(ref)) + 1;
           const mode = (dest[1] as { name?: string } | undefined)?.name;
           const y = mode === 'XYZ' && typeof dest[3] === 'number' ? dest[3] : mode === 'FitH' && typeof dest[2] === 'number' ? dest[2] : null;
-          out.push({ title: n.title, page, y, level });
+          const x = mode === 'XYZ' && typeof dest[2] === 'number' ? dest[2] : undefined;
+          out.push({ title: n.title, page, y, x, level });
         }
       } catch { /* a broken destination: that entry is left out */ }
       if (level === 1 && n.items?.length) await walk(n.items, 2);
@@ -72,7 +73,7 @@ export async function documentToText(doc: PdfDoc, name: string, front: string, o
     const formulas = new Map<number, number[]>();
     blocks.forEach((b, i) => { if (b.box && b.page) formulas.set(b.page, (formulas.get(b.page) ?? []).concat(i)); });
     const withPics = kept.map((b, i) => (b.length || formulas.has(i + 1) ? i + 1 : 0)).filter(Boolean);
-    const found: Array<{ page: number; top: number; fig: Figure }> = [];
+    const found: Array<{ page: number; top: number; left?: number; fig: Figure }> = [];
     for (let i = 0; i < withPics.length; i += 1) {
       const n = withPics[i] ?? 0;
       const list = kept[n - 1] ?? [];
@@ -81,7 +82,7 @@ export async function documentToText(doc: PdfDoc, name: string, front: string, o
       const figs = await pictures.cut(n, all).catch(() => []);
       figs.forEach((fig, j) => {
         if (!fig) return;
-        if (j < list.length) { found.push({ page: n, top: list[j]?.y2 ?? 0, fig }); return; }
+        if (j < list.length) { found.push({ page: n, top: list[j]?.y2 ?? 0, left: list[j]?.x1, fig }); return; }
         const formula = blocks[own[j - list.length] ?? -1];
         if (formula) formula.pic = { ...fig, em: Math.round((fig.w / body) * 100) / 100 };
       });
@@ -89,7 +90,7 @@ export async function documentToText(doc: PdfDoc, name: string, front: string, o
     }
     placeFigures(blocks, found);
   }
-  blocks.forEach((b) => { delete b.box; });
+  blocks.forEach((b) => { delete b.box; delete b.until; });
   const info = ((await doc.getMetadata().catch(() => ({ info: undefined }))).info ?? {}) as { Title?: unknown };
   const metaTitle = typeof info.Title === 'string' ? info.Title.trim() : '';
   return {

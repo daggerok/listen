@@ -1,0 +1,104 @@
+/// <reference lib="esnext" />
+// Two text columns on a PDF page (pure): finds the empty strip between them and gives the page back in reading order.
+// Lines that cross the strip (a title, an abstract, a wide table) cut the page into bands; inside a band the left
+// column comes whole before the right one. A table also has such strips, so both sides must look like running text:
+// wide lines that fill their column, many of them starting in lowercase, with no wide gaps inside
+import type { PdfItem } from './pdf-lines';
+
+/** until: the left edge of the right column, only for items of a left column */
+export type Region = { items: PdfItem[]; until?: number };
+
+const MIN_GAP = 0.8; // of the font height: wider than a space of justified text, narrower than any real gutter
+const LOWER_START = new RegExp('^\\P{L}*\\p{Ll}', 'u');
+
+const size = (i: PdfItem) => i.h || 8;
+const right = (i: PdfItem) => i.x + i.w;
+const share = (row: PdfItem[][], ok: (r: PdfItem[]) => boolean) => row.filter(ok).length / row.length;
+
+function median(xs: number[]): number {
+  const s = xs.slice().sort((a, b) => a - b);
+  return s[Math.floor(s.length / 2)] ?? 0;
+}
+
+const widest = (row: PdfItem[]) => Math.max.apply(null, row.map(right)) - (row[0]?.x ?? 0);
+
+function hasWideGap(row: PdfItem[]): boolean {
+  let end = row[0]?.x ?? 0;
+  return row.some((i) => { const wide = i.x - end > size(i) * 2; end = Math.max(end, right(i)); return wide; });
+}
+
+function isProse(rows: PdfItem[][], h: number): boolean {
+  const from = Math.min.apply(null, rows.map((r) => r[0]?.x ?? 0));
+  const width = Math.max.apply(null, rows.map((r) => (r[0]?.x ?? 0) + widest(r))) - from;
+  return median(rows.map(widest)) >= h * 8
+    && share(rows, (r) => widest(r) >= width * 0.6) >= 0.5
+    && share(rows, (r) => LOWER_START.test(r.map((i) => i.str).join(' ').trim())) >= 0.25
+    && share(rows, hasWideGap) <= 0.3;
+}
+
+/** A row against the right column's left edge x: null when it crosses the strip, else its two sides */
+function sides(row: PdfItem[], x: number, gap: number): [PdfItem[], PdfItem[]] | null {
+  const l = row.filter((i) => i.x < x - 1);
+  const r = row.filter((i) => i.x >= x - 1);
+  const end = l.length ? Math.max.apply(null, l.map(right)) : -Infinity;
+  if (end > x - 1 || (r.length && end > (r[0]?.x ?? 0) - gap)) return null;
+  return [l, r];
+}
+
+/** The left edge of the right column, null for a page in one column. Rows are sorted by x */
+function rightColumn(rows: PdfItem[][], h: number): number | null {
+  const all = rows.flat();
+  const from = Math.min.apply(null, all.map((i) => i.x));
+  const width = Math.max.apply(null, all.map(right)) - from;
+  const gap = h * MIN_GAP;
+  // where text starts after a gap or starts a row, in the middle half of the page
+  const starts = new Map<number, number>();
+  rows.forEach((row) => {
+    let end = -Infinity;
+    row.forEach((i) => {
+      if (i.x - end >= gap && i.x > from + width * 0.25 && i.x < from + width * 0.75) starts.set(Math.floor(i.x), (starts.get(Math.floor(i.x)) ?? 0) + 1);
+      end = Math.max(end, right(i));
+    });
+  });
+  let best: number | null = null;
+  let most = 0;
+  starts.forEach((n, x) => {
+    if (n < 2) return;
+    const split = rows.map((row) => sides(row, x, gap));
+    const l = split.map((s) => s?.[0] ?? []).filter((r) => r.length);
+    const r = split.map((s) => s?.[1] ?? []).filter((s) => s.length);
+    const lines = Math.min(l.length, r.length);
+    // a few split rows among full lines are a table or a formula, not columns
+    const crossing = split.filter((s) => !s).length;
+    if (lines <= most || lines < (crossing > 3 ? 5 : 3) || !isProse(l, h) || !isProse(r, h)) return;
+    best = x;
+    most = lines;
+  });
+  return best;
+}
+
+/** Rows of a page (each sorted by x), top to bottom -> regions in reading order; one region for a page in one column */
+export function regions(rows: PdfItem[][]): Region[] {
+  const h = median(rows.flat().map(size));
+  const x = rows.length ? rightColumn(rows, h) : null;
+  if (x === null) return [{ items: rows.flat() }];
+  const out: Region[] = [];
+  let l: PdfItem[] = [];
+  let r: PdfItem[] = [];
+  let full: PdfItem[] = [];
+  const flush = () => {
+    if (full.length) out.push({ items: full });
+    if (l.length) out.push({ items: l, until: x });
+    if (r.length) out.push({ items: r });
+    l = []; r = []; full = [];
+  };
+  rows.forEach((row) => {
+    const s = sides(row, x, h * MIN_GAP);
+    if (!s) { if (l.length || r.length) flush(); full = full.concat(row); return; }
+    if (full.length) flush();
+    l = l.concat(s[0]);
+    r = r.concat(s[1]);
+  });
+  flush();
+  return out;
+}

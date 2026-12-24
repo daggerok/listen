@@ -30,6 +30,17 @@ test('sentences with the real segmenter: English and Russian', () => {
     .toEqual(['Это первое предложение.', 'А. С. Пушкин написал это, т.е. давно.', 'Конец!']);
 });
 
+test('a text without punctuation is cut into short pieces, no word is lost; a usual long sentence stays whole', () => {
+  const words = Array.from({ length: 961 }, (_, i) => `word${i}`).join(' ');
+  const parts = splitSentences(words, 'en');
+  expect(parts.length).toBeGreaterThan(20);
+  expect(parts.every((p) => p.length <= 250)).toBe(true);
+  expect(parts.join(' ')).toBe(words);
+  const long = 'Он шёл долго, '.repeat(35).trim() + ' и пришёл.';
+  expect(long.length).toBeGreaterThan(450);
+  expect(splitSentences(long, 'ru')).toEqual([long]);
+});
+
 test('chunks: short stays whole, long is cut at punctuation, then at spaces, never inside a word', () => {
   expect(toChunks('Short one.')).toEqual(['Short one.']);
   const long = 'a'.repeat(100) + ', ' + 'b'.repeat(100) + '; ' + 'c'.repeat(100);

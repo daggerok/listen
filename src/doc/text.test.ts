@@ -47,3 +47,26 @@ test('chapters of plain text: chapter headings, else parts', () => {
   const many = Array.from({ length: 320 }, (_, i) => ({ kind: 'p' as const, text: `P${i}.` }));
   expect(chaptersOfBlocks(many, (n) => `Part ${n}`).map((c) => c.start)).toEqual([0, 150, 300]);
 });
+
+test('a paragraph wrapped on two lines is one paragraph; two lines of their own stay two', () => {
+  const texts = (s: string) => plainToBlocks(s).map((b) => b.text);
+  expect(texts('"I will not wait here for the whole night," said the old\nman, and he closed the door behind him.'))
+    .toEqual(['"I will not wait here for the whole night," said the old man, and he closed the door behind him.']);
+  expect(texts('«Я не стану ждать здесь всю ночь», - сказал ста-\nрик и закрыл за собой дверь.')).toEqual(['«Я не стану ждать здесь всю ночь», - сказал старик и закрыл за собой дверь.']);
+  // a capital on the second line: the width of the other paragraphs tells
+  const long = 'This is a long line of a book that was wrapped at a fixed width by\nan old text editor, so every line is about the same length as the\none before it.';
+  const pair = 'They walked along the river the whole evening and talked about old\nJohn and his boat.';
+  expect(texts(pair).length).toBe(2);
+  expect(texts(`${long}\n\n${pair}`)[1]).toBe('They walked along the river the whole evening and talked about old John and his boat.');
+  // not wrapped: room was left on the first line, a list, a dialogue, two long paragraphs with one line break
+  expect(texts(`${long}\n\nBuy milk and bread in the shop at the corner\nCall the bank`).length).toBe(3);
+  expect(texts(`${long}\n\n— Ты сегодня пойдёшь со мной на реку или останешься дома, как вчера\n— Останусь`).length).toBe(3);
+  const para = 'one long paragraph of a text that was never wrapped, '.repeat(4).trim();
+  expect(texts(`${para}\n${para}`).length).toBe(2);
+});
+
+test('Russian chapter words are headings and give chapters', () => {
+  const blocks = plainToBlocks('Глава 1\n\nБыло утро.\n\nГлава вторая. Дорога\n\nБыл день.\n\nЧасть третья\n\nБыл вечер.\n\nЧастью это правда');
+  expect(blocks.map((b) => b.kind)).toEqual(['h', 'p', 'h', 'p', 'h', 'p', 'p']);
+  expect(chaptersOfBlocks(blocks, (n) => `Part ${n}`).map((c) => c.title)).toEqual(['Глава 1', 'Глава вторая. Дорога', 'Часть третья']);
+});
