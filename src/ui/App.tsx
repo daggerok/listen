@@ -45,6 +45,7 @@ import { TextSize } from './TextSize';
 import { TranslateBar } from './TranslateBar';
 import { TranslateButton } from './TranslateButton';
 import { TranslateNotice } from './TranslateNotice';
+import { watchPagePanel } from '../app/scroll-fade';
 import { usePanel } from './usePanel';
 import { WordsChip } from './WordsChip';
 import { WordsOffer } from './WordsOffer';
@@ -467,7 +468,7 @@ export function App() {
 
   return (
     <div className={`flex min-h-dvh flex-col ${reading && listening ? 'pb-44 sm:pb-36' : 'pb-8'}`}>
-      <header className="sticky top-0 z-30 border-b border-line bg-paper/85 backdrop-blur-xl">
+      <header ref={watchPagePanel} data-page-fade className="sticky top-0 z-30 border-b border-line bg-paper/85 backdrop-blur-xl">
         <div className="flex w-full items-center px-2 py-2 sm:gap-1 sm:px-6">
           <button type="button" className="mr-auto flex min-h-11 min-w-11 items-center justify-center gap-2.5 rounded-xl text-xl font-bold tracking-tight sm:px-1" aria-label="Listen"
             onClick={(e) => { e.currentTarget.blur(); go(doc ? 'read' : 'home'); }}>

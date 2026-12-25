@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { t } from '../app/i18n';
 import { percent } from '../app/library';
 import { chapterOf, type Pos, type Reading } from '../app/reading';
+import { watchScrollFade } from '../app/scroll-fade';
 import { Toggle } from './Toggle';
 
 // The chapters of the open text, one list for both places that show it: the 📑 Contents panel (with a switch per
@@ -13,6 +14,8 @@ export function ChapterList({ reading, pos, current, onGo, onSkip, side }: {
   reading: Reading; pos: Pos; current: number; onGo: (chapter: number) => void; onSkip?: (chapter: number, skip: boolean) => void; side?: boolean;
 }) {
   const box = useRef<HTMLUListElement>(null);
+  // only the sidebar scrolls by itself
+  useEffect(() => (side ? watchScrollFade(box.current) : undefined), [side]);
   const chapters = reading.doc.chapters;
   const playing = chapterOf(chapters, pos.block);
   // the sidebar scrolls by itself (never the page) so the chapter on screen stays in sight
