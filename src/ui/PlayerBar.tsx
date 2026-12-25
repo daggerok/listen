@@ -1,6 +1,7 @@
 /// <reference lib="esnext" />
 import { t } from '../app/i18n';
 import { hm } from '../app/reading';
+import { watchPageFoot } from '../app/scroll-fade';
 import type { Status } from '../app/player';
 import type { Jump } from '../app/jumps';
 import { ChapterIcon, ParagraphIcon, PauseIcon, PlayIcon, SentenceIcon } from './icons';
@@ -20,7 +21,7 @@ export function PlayerBar({ status, waiting, progress, secondsLeft, rate, onTogg
   const { h, m } = hm(secondsLeft);
   const facts = waiting ? t('Translating this paragraph…') : `${Math.round(progress * 100)}% · ${durationText(h, m)}`;
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-2 pb-[max(.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-4" data-player-bar>
+    <div ref={watchPageFoot} data-page-foot className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-2 pb-[max(.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-4" data-player-bar>
       <div className="pointer-events-auto flex w-full flex-col gap-1 rounded-[1.75rem] border border-line bg-card/90 px-4 pb-2 pt-3 shadow-float backdrop-blur-xl sm:px-5 sm:pb-3">
         <Meter value={progress} label={t('Progress')} className="!h-1" />
         <div className="flex flex-col gap-1 pt-1 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center sm:gap-3">
