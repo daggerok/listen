@@ -5,7 +5,7 @@ import { expect, test } from 'bun:test';
 import { fakeSpeech } from '../speech/fake-speech';
 import type { Block, Chapter } from '../doc/model';
 import { createPlayer } from './player';
-import { blockAtPage, chapterOf, Reading } from './reading';
+import { blockAtPage, chapterOf, isFinished, Reading } from './reading';
 
 const P = (text: string): Block => ({ kind: 'p', text });
 const doc = (blocks: Block[], chapters: Chapter[] = []) => ({ title: 'T', lang: 'en' as const, blocks, chapters });
@@ -104,4 +104,15 @@ test('player: a long sentence is spoken in chunks, each Russian block by the Rus
   expect(s.spoken.length).toBeGreaterThan(2);
   expect(s.spoken.slice(0, -1).every((u) => u.lang === 'en' && u.text.length <= 220)).toBe(true);
   expect(s.spoken[s.spoken.length - 1]?.lang).toBe('ru');
+});
+
+test('time left counts only what will be read; a finished text stays finished until the place moves', () => {
+  const blocks: Block[] = [P('A one.'), P('Index entry, long long long.'), { kind: 'table', text: '1 2 3 4 5 6 7 8' }];
+  const chapters: Chapter[] = [{ title: 'One', start: 0, level: 1, skip: false }, { title: 'Index', start: 1, level: 1, skip: true }];
+  const r = new Reading(doc(blocks, chapters), { equations: 'say' });
+  expect(r.secondsLeft({ block: 0, sent: 0 }, 1)).toBeCloseTo('A one.'.length / 15, 5);
+  const last = { block: 2, sent: 0 };
+  expect(isFinished(false, { pos: last, progress: 1 }, last)).toBe(true);
+  expect(isFinished(false, { pos: last, progress: 1 }, { block: 0, sent: 0 })).toBe(false);
+  expect(isFinished(false, { pos: last, progress: 0.7 }, last)).toBe(false);
 });

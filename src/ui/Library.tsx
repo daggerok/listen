@@ -6,15 +6,16 @@ import type { StorageInfo } from '../app/db';
 import { Cover } from './Cover';
 import { DeleteAsk } from './DeleteAsk';
 import { Meter } from './Meter';
+import { ModelFiles } from './ModelFiles';
 import { sizeText } from './messages';
 import { useStore } from './useStore';
 
 // Home: every text opened in this browser. The one being read (else the one opened last) leads as a big card with
 // Continue; the others follow as a list, last opened first. Each has its place, size and a delete that asks in place.
 // Below: the space the site uses and whether the browser promised to keep it
-export function Library({ list, info, lasting, current, onOpen, onDelete }: {
+export function Library({ list, info, lasting, current, onOpen, onDelete, onFreed }: {
   list: DocMeta[]; info: StorageInfo | null; lasting: boolean; current: string | null;
-  onOpen: (m: DocMeta) => void; onDelete: (m: DocMeta) => void;
+  onOpen: (m: DocMeta) => void; onDelete: (m: DocMeta) => void; onFreed: () => void;
 }) {
   const language = useStore(uiLang);
   const date = (ms: number) => new Date(ms).toLocaleDateString(language === 'ru' ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -72,6 +73,7 @@ export function Library({ list, info, lasting, current, onOpen, onDelete }: {
           : info ? `${t('Space used: {used} of {quota}.', { used: sizeText(info.used), quota: sizeText(info.quota) })} ${info.persisted ? t('Kept until you delete it.') : t('The browser may clear it when space runs low.')}`
             : t('Texts stay in this browser until you delete them.')}
       </p>
+      <ModelFiles onRemoved={onFreed} />
     </section>
   );
 }

@@ -80,6 +80,8 @@ export const RU_PANELS: Record<string, string> = {
   'This browser does not let Listen keep texts: they stay until the page is closed.': 'Этот браузер не даёт Listen хранить тексты: они остаются, пока страница не закрыта.',
   'Space used: {used} of {quota}.': 'Занято: {used} из {quota}.',
   'Kept until you delete it.': 'Хранится, пока ты не удалишь.',
+  'Translation models: {size}': 'Модели перевода: {size}',
+  'translation models': 'модели перевода',
   'The browser may clear it when space runs low.': 'Браузер может очистить это, когда кончится место.',
   'Texts stay in this browser until you delete them.': 'Тексты хранятся в этом браузере, пока ты их не удалишь.',
   '{n} KB': '{n} КБ',

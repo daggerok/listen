@@ -26,12 +26,26 @@ function decodes(bytes: Uint8Array, enc: Encoding, fatal: boolean): string | nul
   try { return new TextDecoder(enc, { fatal }).decode(bytes); } catch { return null; }
 }
 
-/** BOM first, then strict UTF-8, then the Cyrillic code page whose text has the most common Russian letters, else windows-1252 */
+// UTF-8 with a few broken bytes (a download cut short): far more characters come out than replacement marks. Text of a
+// one-byte code page read as UTF-8 is the other way round, nearly every letter is a mark
+function isDamagedUtf8(bytes: Uint8Array): boolean {
+  let good = 0;
+  let bad = 0;
+  const s = decodes(bytes, 'utf-8', false) ?? '';
+  for (let i = 0; i < s.length; i += 1) {
+    const c = s.charCodeAt(i);
+    if (c === 0xfffd) bad += 1;
+    else if (c > 0x7f) good += 1;
+  }
+  return good > 0 && good >= bad * 4;
+}
+
+/** BOM first, then UTF-8 (strict, or with a few broken bytes), then the Cyrillic code page whose text has the most common Russian letters, else windows-1252 */
 export function detectEncoding(bytes: Uint8Array): Encoding {
   if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) return 'utf-8';
   if (bytes[0] === 0xff && bytes[1] === 0xfe) return 'utf-16le';
   if (bytes[0] === 0xfe && bytes[1] === 0xff) return 'utf-16be';
-  if (decodes(bytes, 'utf-8', true) !== null) return 'utf-8';
+  if (decodes(bytes, 'utf-8', true) !== null || isDamagedUtf8(bytes)) return 'utf-8';
   const sample = bytes.subarray(0, 64 * 1024);
   let best: Encoding = 'windows-1252';
   let bestScore = 0.3; // below this the high bytes are not Russian text

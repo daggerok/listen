@@ -149,3 +149,23 @@ test('the open file dropped again keeps the place reached since the library was 
   await drop(notes('Monday was fine.'));
   expect((await store.list()).map((m) => m.pos)).toEqual([{ block: 3, sent: 0 }]);
 });
+
+test('a broken engine is asked once while the done paragraphs are read, and the library keeps the player', async () => {
+  let calls = 0;
+  spies.push(spyOn(client, 'modelKept').mockImplementation(async () => true));
+  spies.push(spyOn(client.workerTranslator, 'translate').mockImplementation((_, texts) => {
+    calls += 1;
+    return calls > 3 ? Promise.reject(new Error('engine')) : Promise.resolve(texts.map(() => 'Перевод.'));
+  }));
+  await open();
+  await paste(notes('Monday was fine.'));
+  await act(() => $('[data-translate-button]').click());
+  const asked = calls;
+  await act(() => $('[data-play]').click());
+  await wait(30);
+  expect(calls).toBe(asked);
+  await act(() => $('[data-open-button]').click());
+  expect($('[data-play]').getAttribute('data-play')).toBe('playing');
+  await act(() => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true })); });
+  expect($('[data-play]').getAttribute('data-play')).not.toBe('playing');
+});
