@@ -217,8 +217,8 @@ export function secondsFor(chars: number, rate: number, cps = 15): number {
 }
 
 /** A text read to its end stays at 100% until the place moves: opened again it stands on its last sentence */
-export function isFinished(ended: boolean, kept: { pos: Pos; progress: number }, pos: Pos): boolean {
-  return ended || (kept.progress === 1 && kept.pos.block === pos.block && kept.pos.sent === pos.sent);
+export function isFinished(ended: boolean, kept: { pos: Pos | null; progress: number }, pos: Pos): boolean {
+  return ended || (kept.progress === 1 && kept.pos?.block === pos.block && kept.pos.sent === pos.sent);
 }
 
 /** "1 h 05 min", "12 min", "under a minute" are built by the UI from these parts */
