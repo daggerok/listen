@@ -12,7 +12,11 @@ const api = (): WakeLockApi | undefined => (globalThis.navigator as unknown as {
 async function take(): Promise<void> {
   const w = api();
   if (!w || held || !wanted || document.visibilityState !== 'visible') return;
-  try { held = await w.request('screen'); } catch { held = null; }
+  let got: Sentinel;
+  try { got = await w.request('screen'); } catch { return; }
+  // a pause (or a second request) may have come while the browser was deciding
+  if (!wanted || held) { void got.release().catch(() => undefined); return; }
+  held = got;
 }
 
 let listening = false;

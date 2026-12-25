@@ -18,7 +18,7 @@ Free, no ads, no limits, no sign-in. Your files stay on your device.
 7. 📚 shows your texts: the one you are reading on top with **Continue**, each one keeps its own place, 🗑️ deletes
    one. The chapters are listed next to the text on a computer; on a phone the chapter stays under the top bar with
    ‹ and › around it. 📑 Contents lists them with a switch to read or skip each one, and **Go to page** jumps to a
-   page of a PDF
+   page of a PDF. Under the list the downloaded translation models show their size and have their own 🗑️
 8. Press 🌐 in the top bar (it is always there while you read), or under the title of an English text
    **🌐 Russian translation** (of a Russian one: **🌐 English translation**).
    The first time it asks to download the translation model (about 112 MB, once). The text is translated on your
@@ -45,8 +45,8 @@ Good to know
 - Contents, Index, References and similar parts of a book are skipped when the book is read through; tap a sentence
   there to read it anyway, or switch the part on in 📑 Contents
 - Tables in a PDF are skipped too (⚙️ Skip tables to read them)
-- Formulas of a PDF are shown as pictures from the page, as large as the text, and are said as "Formula 1.3", never
-  translated
+- Formulas of a PDF are shown as pictures from the page, as large as the text, and are said as "Equation 1.3" («Формула 1.3»
+  by a Russian voice), never translated
 - Pictures of a PDF are shown in their places and are not read aloud; a book opened before pictures came gets them
   when you open its file again, with your place and translation kept
 - A PDF made of page pictures (a scan) cannot be read yet
@@ -54,7 +54,7 @@ Good to know
   Quit Chrome completely (⌘Q), open it again and press ▶, or open the page in Safari
 
 Coming next: better voices that keep playing with the phone locked, audio files to download,
-translation between English and Russian, more file types (EPUB, DOCX, FB2 and others), scans.
+more file types (EPUB, DOCX, FB2 and others), scans.
 
 ## Как пользоваться (по-русски)
 
@@ -69,7 +69,7 @@ translation between English and Russian, more file types (EPUB, DOCX, FB2 and ot
 7. 📚 показывает твои тексты: сверху тот, что читается, с кнопкой **Продолжить**; у каждого своё место, 🗑️ удаляет
    текст. Главы на компьютере перечислены рядом с текстом, на телефоне глава остаётся под верхней панелью, вокруг
    неё ‹ и ›. 📑 Содержание показывает главы с переключателем «читать или пропускать», а **Перейти на страницу**
-   открывает страницу PDF
+   открывает страницу PDF. Под списком видно, сколько занимают скачанные модели перевода; их удаляет своя 🗑️
 8. Нажми 🌐 в верхней панели (она всегда на месте, пока читаешь) либо под названием английского текста
    **🌐 Перевод на русский** (у русского текста: **🌐 Перевод на английский**).
    В первый раз Listen попросит скачать модель перевода (около 112 МБ, один раз). Текст переводится прямо на

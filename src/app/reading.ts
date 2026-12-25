@@ -29,13 +29,16 @@ export function chapterOf(chapters: Chapter[], block: number): number {
  * translation; reading through waits for it (whenReady) and want() tells the translator where the listener is */
 export class Reading {
   private cache = new Map<number, string[]>();
-  private prefix: number[];
+  private sums: number[] | null = null;
   private waiting = new Set<number>();
   private waiters = new Map<number, Array<{ ok: () => void; fail: (e: Error) => void }>>();
   /** called with a block the listener waits for: the translator goes there next */
   want: ((block: number) => void) | null = null;
-  constructor(readonly doc: ReadDoc, private opts: ReadOptions, private segment?: Segment) {
-    this.prefix = prefixChars(doc.blocks);
+  constructor(readonly doc: ReadDoc, private opts: ReadOptions, private segment?: Segment) {}
+
+  /** Characters before every block, counted when first asked: opening a kept translation fills every block in a row */
+  private get prefix(): number[] {
+    return (this.sums ??= prefixChars(this.doc.blocks));
   }
 
   /** Characters before a position: whole blocks before it plus the sentences before it in its block */
@@ -48,8 +51,13 @@ export class Reading {
     return progressOf(this.prefix, pos, this.before(pos) - (this.prefix[pos.block] ?? 0));
   }
 
+  /** Seconds of what will really be read: skipped chapters, tables and equations take no time */
   secondsLeft(pos: Pos, rate: number): number {
-    return secondsLeft(this.prefix, pos, this.before(pos) - (this.prefix[pos.block] ?? 0), rate);
+    let left = -(this.before(pos) - (this.prefix[pos.block] ?? 0));
+    this.doc.blocks.forEach((b, i) => {
+      if (i === pos.block || (i > pos.block && !this.leftOut(i) && !this.skipped(i, pos.block))) left += b.text.length;
+    });
+    return secondsFor(left, rate);
   }
 
   setOptions(opts: ReadOptions): void { this.opts = opts; }
@@ -69,7 +77,7 @@ export class Reading {
     if (b.kind === 'h') this.doc.chapters.forEach((c, i) => { if (c.start === block && c.title.trim() === b.text.trim()) this.doc.chapters[i] = { ...c, title: text }; });
     this.waiting.delete(block);
     this.cache.delete(block);
-    this.prefix = prefixChars(this.doc.blocks);
+    this.sums = null;
     const w = this.waiters.get(block);
     this.waiters.delete(block);
     w?.forEach((x) => x.ok());
@@ -117,10 +125,14 @@ export class Reading {
     return this.opts.say ? this.opts.say(line, lang) : line;
   }
 
+  /** A kind of block the listener switched off */
+  private leftOut(block: number): boolean {
+    const kind = this.doc.blocks[block]?.kind;
+    return (kind === 'equation' && this.opts.equations === 'skip') || (kind === 'table' && (this.opts.tables ?? 'skip') === 'skip');
+  }
+
   private readable(block: number): boolean {
-    const b = this.doc.blocks[block];
-    if (!b || (b.kind === 'equation' && this.opts.equations === 'skip')) return false;
-    if (b.kind === 'table' && (this.opts.tables ?? 'skip') === 'skip') return false;
+    if (!this.doc.blocks[block] || this.leftOut(block)) return false;
     return this.waiting.has(block) || this.sentences(block).length > 0;
   }
 
@@ -199,11 +211,14 @@ export function progressOf(prefix: number[], pos: Pos, sentencesBefore: number):
   return all ? Math.min(1, ((prefix[pos.block] ?? 0) + sentencesBefore) / all) : 0;
 }
 
-/** Seconds left at a rate; cps = characters per second at rate 1 (about 15 for English speech) */
-export function secondsLeft(prefix: number[], pos: Pos, sentencesBefore: number, rate: number, cps = 15): number {
-  const all = prefix[prefix.length - 1] ?? 0;
-  const before = (prefix[pos.block] ?? 0) + sentencesBefore;
-  return Math.max(0, (all - before) / (cps * Math.max(0.5, rate)));
+/** Seconds a number of characters takes at a rate; cps = characters per second at rate 1 (about 15 for English speech) */
+export function secondsFor(chars: number, rate: number, cps = 15): number {
+  return Math.max(0, chars / (cps * Math.max(0.5, rate)));
+}
+
+/** A text read to its end stays at 100% until the place moves: opened again it stands on its last sentence */
+export function isFinished(ended: boolean, kept: { pos: Pos | null; progress: number }, pos: Pos): boolean {
+  return ended || (kept.progress === 1 && kept.pos?.block === pos.block && kept.pos.sent === pos.sent);
 }
 
 /** "1 h 05 min", "12 min", "under a minute" are built by the UI from these parts */

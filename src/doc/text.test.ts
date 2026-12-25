@@ -16,6 +16,13 @@ test('encodings: BOM, UTF-8, windows-1251, Latin fallback', () => {
   expect(decodeText(new Uint8Array([0xef, 0xbb, 0xbf, 0x48, 0x69]))).toBe('Hi');
 });
 
+test('UTF-8 with a broken byte stays UTF-8, a cut tail too', () => {
+  const good = Array.from(new TextEncoder().encode('Привет, это обычный русский текст.'));
+  const broken = new Uint8Array([...good.slice(0, 10), 0xff, ...good.slice(10), 0xd0]);
+  expect(detectEncoding(broken)).toBe('utf-8');
+  expect(decodeText(broken)).toContain('обычный русский текст.');
+});
+
 test('lines join: a word broken by a hyphen is glued, a real compound stays', () => {
   expect(joinLines('the vola-', 'tility of')).toBe('the volatility of');
   expect(joinLines('a well-', 'Known')).toBe('a well- Known');

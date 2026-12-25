@@ -9,7 +9,7 @@ import { byteSize, currentId, docId, openedMeta, setCurrentId, validPos, type Do
 import { jumpTo, type Jump } from '../app/jumps';
 import { browserChannel, onePlayer } from '../app/one-player';
 import { createPlayer, type PlayerState } from '../app/player';
-import { blockAtPage, chapterOf, Reading, type Pos } from '../app/reading';
+import { blockAtPage, chapterOf, isFinished, Reading, type Pos } from '../app/reading';
 import { nextRate, readSettings, saveSettings, type Settings } from '../app/settings';
 import { stepStates } from '../app/steps';
 import { emptyStored, translatedReading, translationKey, TranslationJob, type JobState, type StoredTexts } from '../app/translation';
@@ -196,7 +196,8 @@ export function App() {
   }, [reading, speech, translated, trReading]);
   useEffect(() => () => player?.dispose(), [player]);
   const ps = useStore(player?.state ?? idle);
-  // the job runs while the translation is open, from the sentence being read; ▶ after an error starts it again
+  // the job runs while the translation is open, from the sentence being read; after an error it starts again only when
+  // the player waits for a paragraph, never by itself while the done ones are read
   const posRef = useRef(ps.pos);
   posRef.current = ps.pos;
   useEffect(() => {
@@ -205,14 +206,14 @@ export function App() {
     return () => { job.stop(); };
   }, [job]);
   useEffect(() => {
-    if (job && ps.status === 'playing' && !jobState?.running && jobState && jobState.done < jobState.all) job.start(ps.pos.block);
-  }, [job, jobState, ps.status, ps.pos.block]);
+    if (job && ps.status === 'playing' && !jobState?.running && jobState && jobState.done < jobState.all && (!jobState.error || ps.waiting)) job.start(ps.pos.block);
+  }, [job, jobState, ps.status, ps.pos.block, ps.waiting]);
 
   // the place in the document goes into its library record on every sentence
   useEffect(() => {
     const meta = metaRef.current;
     if (!player || !reading || !meta) return;
-    const next: DocMeta = { ...meta, pos: ps.pos, progress: ps.status === 'ended' ? 1 : reading.progress(ps.pos) };
+    const next: DocMeta = { ...meta, pos: ps.pos, progress: isFinished(ps.status === 'ended', meta, ps.pos) ? 1 : reading.progress(ps.pos) };
     if (translated) next.translated = true; else delete next.translated;
     metaRef.current = next;
     lib.store?.putMeta(next).catch(() => undefined);
@@ -386,11 +387,13 @@ export function App() {
   // another chapter on screen (the sidebar, the strip, Contents): from its top, the reading itself stays where it is
   const showChapter = useCallback((c: number) => { setViewChapter(c); setView('read'); globalThis.scrollTo?.(0, 0); }, []);
 
+  // in the library the player stays for a text that is being read, so it can be paused there
+  const listening = !!player && (view === 'read' || started);
   // Space plays and pauses, the arrows go one sentence back or forward, with Shift one paragraph; never while typing
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
-      if (!player || view !== 'read' || e.metaKey || e.ctrlKey || e.altKey || (el && /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(el.tagName))) return;
+      if (!player || !listening || e.metaKey || e.ctrlKey || e.altKey || (el && /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(el.tagName))) return;
       if (e.key === ' ') { e.preventDefault(); toggle(); return; }
       if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
       e.preventDefault();
@@ -399,7 +402,7 @@ export function App() {
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [player, view, toggle, jump]);
+  }, [player, listening, toggle, jump]);
 
   // a sample of a voice (⚙️) or of the book's words (▶ in 📖 Words): the reading pauses, the sample is said once
   const sample = (text: string, l: Lang) => {
@@ -456,13 +459,14 @@ export function App() {
   const steps = stepStates({ hasDoc: !!doc, extracting, failed: !!problem, playing: ps.status === 'playing', started });
   const chapters = reading?.doc.chapters ?? [];
   const reader = reading && view === 'read';
+  const finished = !!metaRef.current && isFinished(ps.status === 'ended', metaRef.current, ps.pos);
 
   const alone = chapters.length < 2; // nothing to list: no sidebar, no strip
   const viewTitle = chapters[viewChapter]?.title ?? '';
   const libraryLabel = t('Library: your texts, open a file or paste text');
 
   return (
-    <div className={`flex min-h-dvh flex-col ${reader ? 'pb-44 sm:pb-36' : 'pb-8'}`}>
+    <div className={`flex min-h-dvh flex-col ${reading && listening ? 'pb-44 sm:pb-36' : 'pb-8'}`}>
       <header className="sticky top-0 z-30 border-b border-line bg-paper/85 backdrop-blur-xl">
         <div className="flex w-full items-center px-2 py-2 sm:gap-1 sm:px-6">
           <button type="button" className="mr-auto flex min-h-11 min-w-11 items-center justify-center gap-2.5 rounded-xl text-xl font-bold tracking-tight sm:px-1" aria-label="Listen"
@@ -536,7 +540,7 @@ export function App() {
         {lib.ready && (view === 'home' || !reading) && (
           <>
             {(extracting || problem) && <Steps steps={steps} />}
-            {lib.list.length > 0 && <Library list={lib.list} info={lib.info} lasting={lib.lasting} current={metaRef.current?.id ?? null} onOpen={continueWith} onDelete={(m) => { void remove(m); }} />}
+            {lib.list.length > 0 && <Library list={lib.list} info={lib.info} lasting={lib.lasting} current={metaRef.current?.id ?? null} onOpen={continueWith} onDelete={(m) => { void remove(m); }} onFreed={() => { void lib.refresh(); }} />}
             <OpenCard onFile={(f) => { void openFile(f); }} onText={openText} busy={!!extracting} compact={lib.list.length > 0} />
           </>
         )}
@@ -578,9 +582,9 @@ export function App() {
         )}
       </main>
 
-      {reader && player && (
+      {reading && player && listening && (
         <PlayerBar status={ps.status} rate={settings.rate} chapterTitle={chapters[playingChapter]?.title ?? reading.doc.title}
-          waiting={!!ps.waiting} progress={ps.status === 'ended' ? 1 : reading.progress(ps.pos)} secondsLeft={ps.status === 'ended' ? 0 : reading.secondsLeft(ps.pos, settings.rate)}
+          waiting={!!ps.waiting} progress={finished ? 1 : reading.progress(ps.pos)} secondsLeft={finished ? 0 : reading.secondsLeft(ps.pos, settings.rate)}
           onToggle={toggle} onPrev={() => player.prev()} onNext={() => player.next()} onJump={jump} onRate={() => changeSettings({ rate: nextRate(settings.rate) })} />
       )}
     </div>

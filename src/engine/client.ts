@@ -49,15 +49,33 @@ export const workerTranslator: TranslatePort = {
   },
 };
 
-/** True when this browser already keeps the model of a direction (then no download question is asked) */
-export async function modelKept(pair: Pair): Promise<boolean> {
+// the files a cut download lacks: the big ones, which come last
+const NEEDED = ['tokenizer.json', 'onnx/encoder_model_quantized.onnx', 'onnx/decoder_model_merged_quantized.onnx'];
+
+async function cachedUrls(): Promise<string[]> {
   try {
     const cache = await globalThis.caches?.open(MODEL_CACHE);
-    if (!cache) return false;
-    const keys = await cache.keys();
-    const enc = `${MODELS[pair].repo}/onnx/encoder_model_quantized.onnx`;
-    return keys.some((r) => r.url.endsWith(enc));
+    return cache ? (await cache.keys()).map((r) => r.url) : [];
   } catch {
-    return false;
+    return [];
   }
+}
+
+const has = (urls: string[], pair: Pair, path: string): boolean => urls.some((u) => u.endsWith(`${MODELS[pair].repo}/${path}`));
+
+/** True when this browser already keeps the whole model of a direction (then no download question is asked) */
+export async function modelKept(pair: Pair): Promise<boolean> {
+  const urls = await cachedUrls();
+  return NEEDED.every((path) => has(urls, pair, path));
+}
+
+/** Bytes the kept model files take, of whole and cut downloads */
+export async function modelsSize(): Promise<number> {
+  const urls = await cachedUrls();
+  return (Object.keys(MODELS) as Pair[]).reduce((n, pair) => n + MODELS[pair].files.reduce((m, f) => m + (has(urls, pair, f.path) ? f.size : 0), 0), 0);
+}
+
+/** Frees the space: the next translation asks and downloads again. Only the app's own cache */
+export async function removeModels(): Promise<void> {
+  try { await globalThis.caches?.delete(MODEL_CACHE); } catch { /* the files stay */ }
 }
