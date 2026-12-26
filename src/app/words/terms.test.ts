@@ -22,6 +22,14 @@ test('findTerms: "a lot of" is not the contract lot', () => {
   expect(en('A lot size of 100, one lot, two lots.')).toEqual(['lot', 'lot', 'lot+s']);
 });
 
+test('findTerms: "lots of" is not the contract lot, counted lots are', () => {
+  expect(en('He made lots of money on calls.')).toEqual(['call+s']);
+  expect(en('Lots of traders, lots and lots of hope.')).toEqual(['trader+s']);
+  expect(en('Two lots of 100 shares, 3 lots of stock.')).toEqual(['lot+s', 'share+s', 'lot+s', 'stock']);
+  expect(en('He sold both lots of the stock, then these lots of hers.')).toEqual(['lot+s', 'stock', 'lot+s']);
+  expect(en('It trades in lots of 100.')).toEqual(['lot+s']);
+});
+
 test('findTerms: a term that is also a verb is skipped where it is a verb', () => {
   expect(en('He calls his broker and puts on a trade.')).toEqual([]);
   expect(en('The trader sold two calls.')).toEqual(['trader', 'call+s']);
