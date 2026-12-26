@@ -15,6 +15,18 @@ export type Protected = { term: Term; standIn: StandIn };
 const VERB_BEFORE = ['to', 'i', 'you', 'we', 'they', 'he', 'she', 'it', 'who', 'that', 'which', 'will', 'would', 'can', 'could', 'may', 'might', 'must', 'should', 'not', "don't", "doesn't", "didn't"];
 const VERB_AFTER = ['it', 'them', 'him', 'her', 'us', 'on', 'in', 'into', 'up', 'off', 'out', 'for', 'simply', 'together', 'away', 'back'];
 
+// "two lots of 100 shares" counts contract lots, "lots of money" only means "much". "her", "all", "some" and "that"
+// are not here: "gave her lots of money", "wish you all lots of luck"
+const COUNTERS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety', 'hundred', 'thousand', 'dozen', 'few', 'several', 'many', 'more', 'both', 'the', 'these', 'those', 'his', 'their', 'my', 'our', 'your', 'its'];
+
+const isMuch = (head: string, tail: string): boolean => {
+  if (/^\s+and\s+lots\s+of\b/i.test(tail)) return true;
+  // "it trades in lots of 100" is the contract lot
+  if (!/^\s+of\b(?!\s+\d)/i.test(tail)) return false;
+  const word = (/([A-Za-z0-9']+)\s*$/.exec(head)?.[1] ?? '').toLowerCase();
+  return !/\d/.test(word) && COUNTERS.indexOf(word) < 0;
+};
+
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const WORD_BEFORE = /([A-Za-z']+)\s*$/;
 const WORD_AFTER = /^\s*([A-Za-z']+)/;
@@ -35,6 +47,7 @@ export function findTerms(sentence: string, terms: Term[]): Hit[] {
       if (term.verbToo && (VERB_BEFORE.indexOf(before) >= 0 || VERB_AFTER.indexOf(after) >= 0)) continue;
       // "a lot of money", "a whole lot" are not the contract lot; "a lot size" is
       if (term.en.toLowerCase() === 'lot' && !m[2] && (before === 'a' || before === 'whole') && after !== 'size') continue;
+      if (term.en.toLowerCase() === 'lot' && m[2] && isMuch(sentence.slice(0, at), sentence.slice(at + length))) continue;
       const first = m[0].charAt(0);
       taken.push({ at, length, term, plural: !!m[2], capital: first !== first.toLowerCase() });
     }
