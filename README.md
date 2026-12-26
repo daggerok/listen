@@ -122,5 +122,5 @@ bun run build        # dist/, with the pdf.js worker, the translation worker and
   `books/words-check.txt`
 - Translation: `src/engine` (Opus-MT through transformers.js in a worker built by `scripts/engine.ts`, models of
   `src/engine/models.ts` served by the site itself from `models/`), `src/app/translation.ts` translates ahead of the
-  reading. Opus-MT models by Helsinki-NLP, CC BY 4.0
+  reading. Opus-MT models by Helsinki-NLP
 - Books, their text and audio are never committed (`.gitignore`); local dumps go to `books/`
