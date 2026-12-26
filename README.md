@@ -124,7 +124,3 @@ bun run build        # dist/, with the pdf.js worker, the translation worker and
   `src/engine/models.ts` served by the site itself from `models/`), `src/app/translation.ts` translates ahead of the
   reading. Opus-MT models by Helsinki-NLP, CC BY 4.0
 - Books, their text and audio are never committed (`.gitignore`); local dumps go to `books/`
-
-## License
-
-MIT, see [LICENSE](LICENSE). pdf.js is Apache-2.0, React is MIT.
