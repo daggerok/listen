@@ -1,6 +1,6 @@
 /// <reference types="bun" />
 /// <reference lib="esnext" />
-// Pages in one and two columns and pages with tables, all made up
+// Pages in one, two, three and four columns and pages with tables, all made up
 import { expect, test } from 'bun:test';
 import type { Block } from './model';
 import { chaptersFromOutline, toBlocks } from './pdf-clean';
@@ -34,6 +34,40 @@ test('two columns are read one after the other, a paragraph goes on in the next 
   expect(read(wrap(LEFT, 50, 700, 26).concat(wrap(RIGHT, 200, 700, 26)))).toEqual([['p', `${LEFT} ${RIGHT}`]]);
   // a narrow gutter, words as items, baselines of the columns 3 pt apart
   expect(read(byWord(wrap(LEFT, 50, 700, 48).concat(wrap(RIGHT, 300, 697, 48))))).toEqual([['p', `${LEFT} ${RIGHT}`]]);
+});
+
+test('three and four columns are read one after the other, with a narrow and a wide gutter', () => {
+  const [a, b, c, d] = [LEFT + ' ends.', RIGHT, LEFT + ' stops.', RIGHT + ' It is over.'];
+  const all = [['p', a], ['p', b], ['p', c]];
+  [12, 30].forEach((gutter) => {
+    const at = (k: number, cols: number) => 40 + k * (cols * CHAR + gutter);
+    const three = wrap(a, at(0, 32), 700, 32).concat(wrap(b, at(1, 32), 700, 32), wrap(c, at(2, 32), 700, 32));
+    expect(read(three)).toEqual(all);
+    expect(read(byWord(three))).toEqual(all);
+    // a title over all of them, the last column shorter than the others
+    expect(read([T('A Made-up Paper', 180, 740, 16)].concat(three.filter((i) => i.x < at(2, 32)), wrap('The last column is short and it ends well above the end of the other two of this page.', at(2, 32), 700, 32))))
+      .toEqual([['h', 'A Made-up Paper'], ['p', a], ['p', b], ['p', 'The last column is short and it ends well above the end of the other two of this page.']]);
+    expect(read([a, b, c, d].flatMap((t, k) => wrap(t, at(k, 24), 700, 24)))).toEqual(all.concat([['p', d]]));
+  });
+});
+
+test('a paragraph goes on through three columns, a line over two of them stays with those two', () => {
+  const text = `${LEFT} ${RIGHT} ${LEFT} ${RIGHT}`;
+  const lines = wrap(text, 0, 0, 32);
+  const each = Math.ceil(lines.length / 3);
+  expect(read(lines.map((l, i) => ({ ...l, x: 40 + Math.floor(i / each) * 172, y: 700 - (i % each) * 12 })))).toEqual([['p', text]]);
+  const over = 'A made-up line goes over the first two of the three columns.';
+  const page = [T(over, 40, 720)].concat(wrap(LEFT + ' ends.', 40, 690, 32), wrap(RIGHT, 212, 690, 32), wrap(LEFT + ' stops. ' + RIGHT, 384, 720, 32));
+  expect(read(page)).toEqual([['p', over], ['p', LEFT + ' ends.'], ['p', RIGHT], ['p', `${LEFT} stops. ${RIGHT}`]]);
+});
+
+test('a table is not three columns, also inside the middle one of three', () => {
+  const words = [['First Made-up Bank', 'Portugal, Lisbon', 'open on Monday'], ['Second Made-up Shop', 'Norway, Oslo', 'closed'], ['Third Made-up Farm', 'Chile, Santiago', 'open on Friday'], ['Fourth Made-up Mill', 'Peru, Lima', 'closed']];
+  expect(read(words.flatMap((r, i) => r.map((c, k) => T(c, 50 + k * 172, 700 - i * 12)))).map((b) => b[0])).toEqual(['table']);
+  const table = [['Strike', 'Delta'], ['100', '0.50'], ['110', '0.30']].flatMap((r, i) => [T(r[0] ?? '', 212, 580 - i * 12), T(r[1] ?? '', 312, 580 - i * 12)]);
+  const long = `${LEFT} ends. ${LEFT} ends.`;
+  expect(read(wrap(long, 40, 700, 32).concat(wrap(RIGHT, 212, 700, 32), table, wrap(long, 384, 700, 32))))
+    .toEqual([['p', long], ['p', RIGHT], ['table', 'Strike, Delta. 100, 0.50. 110, 0.30.'], ['p', long]]);
 });
 
 test('a title and an abstract over the columns come first, a wide line below them last', () => {
@@ -89,4 +123,14 @@ test('an outline entry and a picture of the right column are placed there', () =
   const fig = { img: new Blob(['x']), w: 100, h: 50 };
   placeFigures(blocks, [{ page: 1, top: 690, left: 320, fig }, { page: 1, top: 640, left: 60, fig }]);
   expect(blocks.map((b) => b.figs?.length ?? 0)).toEqual([0, 1, 0, 1]);
+});
+
+test('an outline entry and pictures are placed in their own one of three columns', () => {
+  const page = wrap(LEFT + ' ends.', 40, 700, 32).concat(wrap(LEFT + ' stops.', 40, 600, 32), [T('Second Part', 212, 700, 14)], wrap(RIGHT, 212, 670, 32), wrap(LEFT + ' ends.', 384, 700, 32), wrap(LEFT + ' stops.', 384, 600, 32));
+  const blocks: Block[] = toBlocks([pageLines(page, 1)], 10);
+  expect(blocks.map((b) => b.kind)).toEqual(['p', 'p', 'h', 'p', 'p', 'p']);
+  expect(chaptersFromOutline([{ title: 'Second Part', page: 1, y: 712, x: 212, level: 1 }], blocks, 'Front').map((c) => c.start)).toEqual([0, 2]);
+  const fig = { img: new Blob(['x']), w: 100, h: 50 };
+  placeFigures(blocks, [{ page: 1, top: 610, left: 50, fig }, { page: 1, top: 690, left: 220, fig }, { page: 1, top: 610, left: 390, fig }]);
+  expect(blocks.map((b) => b.figs?.length ?? 0)).toEqual([0, 1, 0, 1, 0, 1]);
 });

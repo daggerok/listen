@@ -5,7 +5,7 @@ import { regions } from './pdf-columns';
 
 export type PdfItem = { str: string; x: number; y: number; w: number; h: number };
 /** y = baseline from the page bottom (PDF units), h = font height; cells only when the line has gaps wider than two
- * font heights (a table row): its texts between those gaps; until: a line of a left column, where the right one starts */
+ * font heights (a table row): its texts between those gaps; until: a line with a column on its right, where that one starts */
 export type Line = { text: string; x: number; y: number; w: number; h: number; page: number; cells?: string[]; spans?: Array<[number, number]>; until?: number };
 
 type RawItem = { str?: unknown; transform?: number[]; width?: number; height?: number };
@@ -36,7 +36,7 @@ function toRows(items: PdfItem[]): PdfItem[][] {
   return rows;
 }
 
-/** One page's items -> lines in reading order: top to bottom, a left column before the right one (pdf-columns.ts) */
+/** One page's items -> lines in reading order: top to bottom, column after column (pdf-columns.ts) */
 export function pageLines(items: PdfItem[], page: number): Line[] {
   const out: Line[] = [];
   regions(toRows(items.filter((i) => i.str.trim()))).forEach((region) => toRows(region.items).forEach((row) => {
