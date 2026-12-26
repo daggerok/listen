@@ -1,12 +1,16 @@
 /// <reference lib="esnext" />
-// Two text columns on a PDF page (pure): finds the empty strip between them and gives the page back in reading order.
+// Text columns on a PDF page (pure): finds the empty strip between two of them and gives the page back in reading order.
 // Lines that cross the strip (a title, an abstract, a wide table) cut the page into bands; inside a band the left
 // column comes whole before the right one. A table also has such strips, so both sides must look like running text:
-// wide lines that fill their column, many of them starting in lowercase, with no wide gaps inside
+// wide lines that fill their column, many of them starting in lowercase, with no wide gaps inside. A side may be columns
+// again (a page in three or four)
 import type { PdfItem } from './pdf-lines';
 
-/** until: the left edge of the right column, only for items of a left column */
+/** until: the left edge of the next column, only for items that have one on their right */
 export type Region = { items: PdfItem[]; until?: number };
+
+/** x: the left edge of the right side; left, right: the columns inside a side, null for a side in one column */
+type Columns = { x: number; left: Columns | null; right: Columns | null };
 
 const MIN_GAP = 0.8; // of the font height: wider than a space of justified text, narrower than any real gutter
 const LOWER_START = new RegExp('^[^\\p{L}\\p{N}]*\\p{Ll}', 'u'); // a cell such as "$500 (most" starts with a number
@@ -61,8 +65,9 @@ function inPairedBand(split: Array<[PdfItem[], PdfItem[]] | null>): boolean[] {
   return out;
 }
 
-/** The left edge of the right column, null for a page in one column. Rows are sorted by x */
-function rightColumn(rows: PdfItem[][], h: number): number | null {
+/** The columns of a page, null for a page in one column. Rows are sorted by x. inside: the rows are a side of a page
+ * already cut, where a strip that most rows cross is only wide spaces of justified text */
+function findColumns(rows: PdfItem[][], h: number, inside = false): Columns | null {
   const all = rows.flat();
   const from = Math.min.apply(null, all.map((i) => i.x));
   const width = Math.max.apply(null, all.map(right)) - from;
@@ -76,7 +81,8 @@ function rightColumn(rows: PdfItem[][], h: number): number | null {
       end = Math.max(end, right(i));
     });
   });
-  let best: number | null = null;
+  const isText = (side: PdfItem[][]) => isProse(side, h) || findColumns(side, h, true) !== null;
+  let best = null as { x: number; l: PdfItem[][]; r: PdfItem[][] } | null;
   let most = 0;
   starts.forEach((n, x) => {
     if (n < 2) return;
@@ -88,35 +94,38 @@ function rightColumn(rows: PdfItem[][], h: number): number | null {
     const lines = Math.min(l.length, r.length);
     // a few split rows among full lines are a table or a formula, not columns
     const crossing = split.filter((s) => !s).length;
-    if (lines <= most || lines < (crossing > 3 ? 5 : 3) || !isProse(l, h) || !isProse(r, h)) return;
-    best = x;
+    if (lines <= most || lines < (crossing > 3 ? 5 : 3) || (inside && crossing > lines) || !isText(l) || !isText(r)) return;
+    best = { x, l, r };
     most = lines;
   });
-  return best;
+  return best && { x: best.x, left: findColumns(best.l, h, true), right: findColumns(best.r, h, true) };
+}
+
+/** Rows cut by the columns, in reading order; until: the column on the right of all these rows */
+function cut(rows: PdfItem[][], columns: Columns | null, h: number, until?: number): Region[] {
+  if (!columns) return rows.length ? [until === undefined ? { items: rows.flat() } : { items: rows.flat(), until }] : [];
+  const { x, left, right: rest } = columns;
+  const out: Region[] = [];
+  let l: PdfItem[][] = [];
+  let r: PdfItem[][] = [];
+  let full: PdfItem[][] = [];
+  const flush = () => {
+    out.push(...cut(full, null, h, until), ...cut(l, left, h, x), ...cut(r, rest, h, until));
+    l = []; r = []; full = [];
+  };
+  rows.forEach((row) => {
+    const s = sides(row, x, h * MIN_GAP);
+    if (!s) { if (l.length || r.length) flush(); full.push(row); return; }
+    if (full.length) flush();
+    if (s[0].length) l.push(s[0]);
+    if (s[1].length) r.push(s[1]);
+  });
+  flush();
+  return out;
 }
 
 /** Rows of a page (each sorted by x), top to bottom -> regions in reading order; one region for a page in one column */
 export function regions(rows: PdfItem[][]): Region[] {
   const h = median(rows.flat().map(size));
-  const x = rows.length ? rightColumn(rows, h) : null;
-  if (x === null) return [{ items: rows.flat() }];
-  const out: Region[] = [];
-  let l: PdfItem[] = [];
-  let r: PdfItem[] = [];
-  let full: PdfItem[] = [];
-  const flush = () => {
-    if (full.length) out.push({ items: full });
-    if (l.length) out.push({ items: l, until: x });
-    if (r.length) out.push({ items: r });
-    l = []; r = []; full = [];
-  };
-  rows.forEach((row) => {
-    const s = sides(row, x, h * MIN_GAP);
-    if (!s) { if (l.length || r.length) flush(); full = full.concat(row); return; }
-    if (full.length) flush();
-    l = l.concat(s[0]);
-    r = r.concat(s[1]);
-  });
-  flush();
-  return out;
+  return cut(rows, rows.length ? findColumns(rows, h) : null, h);
 }
